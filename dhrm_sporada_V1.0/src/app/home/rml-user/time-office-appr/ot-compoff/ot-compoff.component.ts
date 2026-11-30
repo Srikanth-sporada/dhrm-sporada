@@ -83,6 +83,7 @@ export class OtCompoffComponent implements OnInit {
     const data = {
       emp_slno: this.all.empl_slno,
       line_code:this.selectedLine,
+      plantCode:this.all.plant_code
     }
     this.apiService.getApprovedExcessHours(data).subscribe({
     next:(response: any) => {

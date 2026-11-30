@@ -1136,7 +1136,7 @@ export class ApiService {
 
   getApprovedExcessHours(data:any) {
     // old API /ars/getApprovedExcessHours
-    return this.http.get( this.url +`/api/v1/approvals/coff/manager?empl_slno=${data.emp_slno}&line_code=${data.line_code}`
+    return this.http.get( this.url +`/api/v1/approvals/coff/manager?empl_slno=${data.emp_slno}&line_code=${data.line_code}&plantCode=${data.plantCode}`
     );
   }
 

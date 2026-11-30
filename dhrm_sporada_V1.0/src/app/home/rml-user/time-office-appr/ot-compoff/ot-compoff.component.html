@@ -58,11 +58,19 @@
             id="genid">
        </div>
    
-     <!-- search btn -->
+     <!-- export btn -->
      <div class="mt-8 ml-3">
         <p-button 
         icon="pi pi-download"
         (onClick)="exportexcel()"
+        styleClass="rounded-[1.5rem] mt-2" 
+      >
+     </p-button>
+      <!-- search btn -->
+     <div class="ml-3" *ngIf="false">
+        <p-button 
+        icon="pi pi-search"
+        (onClick)="getData()"
         styleClass="rounded-[1.5rem] mt-2" 
       >
      </p-button>
