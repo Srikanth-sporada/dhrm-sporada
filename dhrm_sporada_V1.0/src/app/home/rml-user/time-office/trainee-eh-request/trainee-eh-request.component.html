@@ -1,0 +1,282 @@
+<!-- header -->
+ <div class="!flex !items-center gap-2 py-2 !justify-between !shadow-md !my-4 mx-2 !rounded-md !px-4 !font-poppins border border-gray-400 h-auto flex-col md:flex-row md:!h-auto">
+    <div class="flex items-start justify-start flex-col">
+      <h1 class="!text-[1.5rem] !font-semibold flex items-center justify-center gap-2 text-blue-600">
+      <mat-icon>more_time</mat-icon>Excess Hours request<hr/>
+    </h1>
+    <p class="mt-1 text-gray-400">Request Excess hours for approval</p>
+    </div>
+    <!-- user details -->
+         <h1 class="!text-[1.25rem] !font-semibold flex items-center justify-center gap-2 text-blue-600 float-right">
+          {{userDetails}}
+         </h1>
+</div>
+
+<!-- filter-->
+   <div>
+    <!--  filters -->
+  <div class="!shadow-md !my-4 !rounded-md  h-full pb-3 !px-4 !font-poppins sm:h-min border border-gray-400 mx-2">
+    <!-- filter header -->
+      <div class="relative">
+        <h1 class="!text-[1.3rem] !font-semibold gap-1 text-blue-600 flex items-center justify-start mt-2">
+          Filters <mat-icon>filter_alt</mat-icon>
+          <!-- total count -->
+          <span class="bg-blue-200 rounded-md px-2 py-1 text-base">
+            Total Count: {{data?.length || 0}}
+          </span>
+        </h1>
+       <!-- download btn-->
+        <p-button 
+         icon="pi pi-download" 
+         styleClass="absolute right-0 top-0 mr-2 rounded-[1.5rem]" 
+         (click)="exportexcel()" 
+         ariaLabel="download"></p-button>
+      </div>
+     <div>
+      <!-- filter row one -->
+     <div class="flex items-center justify-between lg:justify-normal w-full flex-col sm:flex-row sm:gap-4">
+      <!-- from date -->
+        <div class="w">
+          <label for="date" class="font-semibold text-gray-400 mb-1 mt-3">From</label> <br>
+          <p-calendar 
+           [(ngModel)]="fromDate"
+            dateFormat="yy-mm-dd" 
+            id="date"
+            ariaLabel="calender"
+            iconAriaLabel="calendar icon"
+            styleClass="w-full !font-poppins"
+            [showIcon]="true" >
+          </p-calendar>
+        </div>
+       <!-- to date -->
+        <div>
+          <label for="date" class="font-semibold text-gray-400 mb-1 mt-3">To</label> <br>
+          <p-calendar 
+           [(ngModel)]="toDate"
+            dateFormat="yy-mm-dd" 
+            id="date"
+            [maxDate]="toMaxDate"
+            ariaLabel="calender"
+            iconAriaLabel="calendar icon"
+            styleClass="w-full !font-poppins"
+            [showIcon]="true" >
+          </p-calendar>
+        </div>
+        <!-- toggle button -->
+         <div>
+             <!-- OT / COFF toggle button -->
+            <p-toggleButton 
+            *ngIf="false"
+            [(ngModel)]="bulkSelectReservationFlag" 
+            onLabel="OT" 
+            [disabled]="this.selectAll"
+            offLabel="COFF"
+            styleClass="!bg-blue-600 !text-white !mt-10">
+            </p-toggleButton>
+         </div>
+        <!-- search button -->
+        <div>
+           <button
+           pButton
+           icon="pi pi-search"
+           class="mt-10"                 
+           (click)="getData()"
+           aria-label="search">
+           </button>
+        </div>
+       
+     </div>
+     <!--  filter row two -->
+     <div class="flex items-center justify-between w-full flex-col sm:flex-row sm:gap-2" *ngIf="false">
+    
+         <!-- row two -->
+      <div class="flex items-center w-full flex-col sm:flex-row sm:gap-8 mt-10 sm:justify-start">
+        <!-- select ALL -->
+        <div>
+           <p-checkbox 
+            [(ngModel)]="selectAll"
+            color="primary"
+            [binary]="true"
+            inputId="ny"
+            id="ny"
+            class="font-poppins"
+            (ngModelChange)="handelSelectAll(true)"> 
+          </p-checkbox>
+          <label for="ny" class="mb-0 ml-2 font-semibold">All</label>
+          <p-badge [value]="convertToString(bulkApproveData.length)" styleClass="ml-2"></p-badge>
+        </div>
+        <!-- OT / COFF toggle button -->
+        <p-toggleButton 
+        [(ngModel)]="bulkSelectReservationFlag" 
+        onLabel="OT" 
+        [disabled]="this.selectAll"
+        offLabel="COFF"
+        styleClass="!bg-blue-600 !text-white">
+        </p-toggleButton>
+
+        <!-- OT checkbox -->
+        <div hidden>
+           <p-checkbox 
+            [(ngModel)]="bulkSelectReservationFlag"
+            color="primary"
+            [binary]="true"
+            inputId="ot"
+            id="ot"
+            class="font-poppins"> 
+          </p-checkbox>
+          <label for="ot" class="mb-0 ml-2 font-semibold">OT</label>
+        </div>
+        <!-- COFF checkbox -->
+        <div hidden>
+           <p-checkbox 
+            [(ngModel)]="selectAll"
+            color="primary"
+            [binary]="true"
+            inputId="COFF"
+            id="COFF"
+            class="font-poppins"> 
+          </p-checkbox>
+          <label for="COFF" class="mb-0 ml-2 font-semibold">COFF</label>
+        </div>
+        <!-- approve btn -->
+        <p-button
+          (onClick)="bulkApproveEH()"
+          label="Approve"
+          [disabled]="bulkApproveData.length == 0 || isApiCalled || this.coffLimits.length == 0"
+          [loading]="isApiCalled"
+          ariaLabel="bulk approve"
+          >
+        </p-button>
+      </div>
+     </div>
+       
+     </div>
+  </div>
+   </div>
+
+<!-- Head Count Summary Prime NG table -->
+  <p-table 
+  *ngIf="true"
+    #dt
+    [value]="data"
+    responsiveLayout="scroll"
+    [globalFilterFields]="['att_date','Line_Name']" 
+    [resizableColumns]="true"
+    [paginator]="true"
+    [showCurrentPageReport]="true"
+    [rowsPerPageOptions]="paginationRowsPerPage"
+    [rows]="toNumber(paginationRowsPerPage[0])"
+    (onPage)="logPageEvent($event)"
+    [tableStyle]="{'min-width': '50rem'}"
+    tableStyleClass="h-[90svh] lg:h-[75vh] xl:h-[75vh] sm:h-[55vh] shadow-md"
+    [scrollable]="true"
+    scrollHeight="86vh"
+    styleClass="shadow-md rounded-lg mx-2 p-datatable-striped">
+    <!-- table head -->
+    <ng-template pTemplate="header">
+      <tr class="!sticky !top-0 !z-10 !border-none !border-0">
+         <th class="!shadow !my-4 !bg-blue-600 !font-poppins xl:!text-left !text-white rounded-s-lg">
+         Sno
+        </th>
+         <th class="!border-none !border-0 !shadow !my-4 !bg-blue-600 !font-poppins xl:!text-left !text-white" pSortableColumn="att_date" *ngIf="true">
+          Date
+           <p-sortIcon field="att_date" ></p-sortIcon>
+        </th>
+         <th class="!border-none !border-0 !shadow !my-4 !bg-blue-600 !font-poppins xl:!text-left !text-white">
+          IN
+        </th>
+         <th class="!border-none !border-0 !shadow !my-4 !bg-blue-600 !font-poppins xl:!text-left !text-white">
+          OUT
+        </th>
+        <th class="!border-none !border-0 !shadow !my-4 !bg-blue-600 !font-poppins xl:!text-left !text-white">
+         Excess Worked Hrs
+        </th>
+        <th class="!border-none !border-0 !shadow !my-4 !bg-blue-600 !font-poppins xl:!text-left !text-white">
+          Reservation
+        </th>
+        <th class="!border-none !border-0 !shadow !my-4 !bg-blue-600 !font-poppins xl:!text-left !text-white">
+          Request Hrs
+        </th>
+        <th class="!border-none !border-0 !shadow !my-4 !bg-blue-600 !font-poppins xl:!text-left !text-white">
+          Reason
+        </th>
+        <th class="!border-none !border-0 !shadow !my-4 !bg-blue-600 !font-poppins xl:!text-left !text-white rounded-e-lg">
+          Action
+        </th>
+      </tr>
+    </ng-template>
+<!-- table body -->
+    <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+      <tr class="!font-poppins !border-none !border-0" #rowRef>
+        <td>
+          <p-checkbox 
+              [(ngModel)]="row.selected" 
+              *ngIf="false"
+              [binary]="true"
+              [disabled]="row.expired == 1"
+              (onChange)="handleSingleSelect($event,row)" 
+              [inputId]="row.emp_id"></p-checkbox>
+            {{ rowIndex + 1 }}
+        </td>
+        <td>
+           {{ row.att_date | date:'dd-MM-yyyy'}}
+            <!-- attendance type -->
+               <p-badge [value]="row?.type" [severity]="row.type == 'R' ? 'warning' : 'info'">
+               </p-badge>
+        </td>
+        <td>{{ row.in_time }}</td>
+        <td>{{ row.out_time}}</td>
+        <td>{{ row.expect_othr }}</td>
+        <td>
+          <p-dropdown 
+            [options]="reservationFlags"
+            optionLabel="lable"
+            [(ngModel)]="row.flag"
+            [disabled]="this.selectAll"
+            optionValue="flag"
+            styleClass="w-full"
+            appendTo="body"
+            id="line" 
+            placeholder="Select Type" ></p-dropdown>
+        </td>
+        <td>
+           <input
+                class="text-center w-[100px] h-[40px]"
+                type="number"
+                [(ngModel)]="row.approvedHr"
+                pInputText
+                [id]="row.gen_id"
+              />
+            <p *ngIf="row.approvedHr > row.expect_othr " class="text-red-500" >Invalid worked Hours</p>
+            <p *ngIf=" row.approvedHr > getMaxHours(row.type)" class="text-red-500" >OT  Cannot be Greater Than {{max_hrs}} Hours</p>
+        </td>
+        <td>
+           <input 
+              type='text' 
+              pInputText 
+              [(ngModel)]="row.reason"
+              [id]="row.emp_id" 
+              class="w-[100px] h-[40px]"/>
+        </td>
+        <td>
+            <button
+              pButton
+              icon="pi pi-check-circle"
+              [disabled]="
+                row.approvedHr > row.expect_othr 
+                || row.approvedHr == null  
+                || row.approvedHr > getMaxHours(row.type)  
+                || loading
+                || row.approvedHr < 0 
+                || !row.flag
+              "
+              (click)="approve(row)"
+              aria-label="approve button"
+            >
+            </button>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+  <!-- loader -->
+  <app-time-office-loader *ngIf="loader.isLoding | async"></app-time-office-loader> 

@@ -124,6 +124,7 @@ export class NavbarComponent implements OnInit,AfterViewInit,AfterViewChecked {
   companyCode:any;
   plantCode:any;
   showWeekOff:boolean;
+  showEhModulesForTrainee:boolean
   constructor(
     private fb: FormBuilder,
     private breakpointObserver: BreakpointObserver,
@@ -166,12 +167,21 @@ export class NavbarComponent implements OnInit,AfterViewInit,AfterViewChecked {
    
   }
   ngAfterViewInit(): void {
+    /** week off menu check */
      const noWeekOffPlant = environment?.noWeekOffPlantList.find((plant:any) => plant === this.plantCode);
      noWeekOffPlant ? this.showWeekOff = false : this.showWeekOff = true;
+    /** excess hour trainee modules check */
+     const showEhModulesPlant = environment?.traineeEhRequestsPlants.find((plant:any) => plant === this.plantCode);
+     showEhModulesPlant ? this.showEhModulesForTrainee = false : this.showEhModulesForTrainee = true;
   }
+
   ngAfterViewChecked():void {
+     /** week off menu check */
      const noWeekOffPlant = environment?.noWeekOffPlantList.find((plant:any) => plant === this.plantCode);
      noWeekOffPlant ? this.showWeekOff = false : this.showWeekOff = true;
+    /** excess hour trainee modules check */
+     const showEhModulesPlant = environment?.traineeEhRequestsPlants.find((plant:any) => plant === this.plantCode);
+     showEhModulesPlant ? this.showEhModulesForTrainee = false : this.showEhModulesForTrainee = true;
   }
   /** 
    * @description navigate to payroll function

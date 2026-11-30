@@ -1,4 +1,4 @@
-import { NgModule } from "@angular/core";
+import { NgModule,CUSTOM_ELEMENTS_SCHEMA } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { TimeOfficeRoutingModule } from "./time-office-routing.module";
 import { CalenderComponent } from "./calender/calender.component";
@@ -35,7 +35,12 @@ import { DropdownModule } from "primeng/dropdown";
 import { CalendarModule as CalanderModule } from "primeng/calendar";
 import { InputTextModule } from "primeng/inputtext";
 import { TabViewModule } from 'primeng/tabview';
-
+import { CheckboxModule } from "primeng/checkbox";
+import { ToggleButtonModule } from "primeng/togglebutton";
+import { TableModule } from "primeng/table";
+import { BadgeModule } from "primeng/badge";
+import { TraineeEhRequestComponent } from "./trainee-eh-request/trainee-eh-request.component";
+import { TimeOfficeLoaderComponent } from "./time-office-loader/time-office-loader.component";
 @NgModule({
   declarations: [
     CalenderComponent,
@@ -48,6 +53,8 @@ import { TabViewModule } from 'primeng/tabview';
     OverTimeComponent,
     CompOffComponent,
     ForgottopunchpopupComponent,
+    TraineeEhRequestComponent,
+    TimeOfficeLoaderComponent,
   ],
   imports: [
     MatNativeDateModule,
@@ -78,6 +85,10 @@ import { TabViewModule } from 'primeng/tabview';
     CalanderModule,
     DropdownModule,
     TabViewModule,
+    CheckboxModule,
+    ToggleButtonModule,
+    TableModule,
+    BadgeModule,
   ],
 })
 export class TimeOfficeModule {}

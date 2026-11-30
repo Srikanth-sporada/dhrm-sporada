@@ -61,6 +61,7 @@ export class WorkmenLoginComponent implements OnInit {
                     sessionStorage.setItem('user', 'ars')
                     sessionStorage.setItem('user_name', response.apln_slno)
                     sessionStorage.setItem('gen_id',response.gen_id)
+                    sessionStorage.setItem('apln_slno',response.apln_slno)
                     sessionStorage.setItem('plantcode',response.plant_code)
                     sessionStorage.setItem('apprentice_type',response.apprentice_type)
                     this.goPlaces();

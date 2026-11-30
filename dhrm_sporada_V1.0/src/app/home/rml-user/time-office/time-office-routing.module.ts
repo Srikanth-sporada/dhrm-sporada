@@ -9,9 +9,8 @@ import { DeptTransferComponent } from './dept-transfer/dept-transfer.component';
 import {PermissionComponent} from "./permission/permission.component";
 import { OverTimeComponent } from './over-time/over-time.component';
 import { CompOffComponent } from './comp-off/comp-off.component';
-
-
-
+import { TraineeEhRequestComponent } from './trainee-eh-request/trainee-eh-request.component';
+import { EhTrianeeModulesGuard } from '../../Guards/TimeOffice.guard';
 
 const routes: Routes = [
   {
@@ -49,6 +48,11 @@ const routes: Routes = [
   {
     path:'comp-off',
     component:CompOffComponent
+  },
+  {
+    path:'eh/request',
+    component:TraineeEhRequestComponent,
+    canActivate: [EhTrianeeModulesGuard]
   }
 ];
 
