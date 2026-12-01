@@ -16,8 +16,12 @@ export class AttendanceApiService {
     if((data.page && data.limit)){
      return this.http.get(this.baseUrl + `/api/v1/requests/eh/trainee?aplnSlno=${data.aplnSlno}&from=${data.fromDate}&to=${data.toDate}&page=${data.page}&limit=${data.limit}`);
     }else{
-     return this.http.get(this.baseUrl + `/api/v1/requests/eh/trainee?aplnSlno=${data.aplnSlno}&from=${data.fromDate}&to=${data.toDate}`);
+     return this.http.get(this.baseUrl + `/api/v1/requests/eh/trainee/?aplnSlno=${data.aplnSlno}&from=${data.fromDate}&to=${data.toDate}`);
     }
+  }
+  
+  reserveExcessHour(data:any){
+    return this.http.post( this.baseUrl + '/api/v1/requests/eh/trainee/reserve',{data:data});
   }
 
 }

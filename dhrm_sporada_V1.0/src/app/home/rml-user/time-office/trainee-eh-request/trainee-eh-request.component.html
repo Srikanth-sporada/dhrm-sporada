@@ -27,6 +27,7 @@
         </h1>
        <!-- download btn-->
         <p-button 
+        *ngIf="false"
          icon="pi pi-download" 
          styleClass="absolute right-0 top-0 mr-2 rounded-[1.5rem]" 
          (click)="exportexcel()" 
@@ -100,10 +101,10 @@
             inputId="ny"
             id="ny"
             class="font-poppins"
-            (ngModelChange)="handelSelectAll(true)"> 
+           > 
           </p-checkbox>
           <label for="ny" class="mb-0 ml-2 font-semibold">All</label>
-          <p-badge [value]="convertToString(bulkApproveData.length)" styleClass="ml-2"></p-badge>
+          <p-badge styleClass="ml-2"></p-badge>
         </div>
         <!-- OT / COFF toggle button -->
         <p-toggleButton 
@@ -140,7 +141,6 @@
         </div>
         <!-- approve btn -->
         <p-button
-          (onClick)="bulkApproveEH()"
           label="Approve"
           [disabled]="bulkApproveData.length == 0 || isApiCalled || this.coffLimits.length == 0"
           [loading]="isApiCalled"
@@ -214,9 +214,11 @@
               *ngIf="false"
               [binary]="true"
               [disabled]="row.expired == 1"
-              (onChange)="handleSingleSelect($event,row)" 
               [inputId]="row.emp_id"></p-checkbox>
             {{ rowIndex + 1 }}
+             <!-- attendance type -->
+               <p-badge [value]="row.isReserved >= 0 ? 'R' : ''" [severity]="'success'" *ngIf="row.status == 'REJECTED'">
+               </p-badge>
         </td>
         <td>
            {{ row.att_date | date:'dd-MM-yyyy'}}
@@ -243,12 +245,12 @@
            <input
                 class="text-center w-[100px] h-[40px]"
                 type="number"
-                [(ngModel)]="row.approvedHr"
+                [(ngModel)]="row.requestedHour"
                 pInputText
                 [id]="row.gen_id"
               />
-            <p *ngIf="row.approvedHr > row.expect_othr " class="text-red-500" >Invalid worked Hours</p>
-            <p *ngIf=" row.approvedHr > getMaxHours(row.type)" class="text-red-500" >OT  Cannot be Greater Than {{max_hrs}} Hours</p>
+            <p *ngIf="row.requestedHour > row.expect_othr " class="text-red-500" >Invalid worked Hours</p>
+            <p *ngIf=" row.requestedHour > getMaxHours(row.type)" class="text-red-500" >OT  Cannot be Greater Than {{max_hrs}} Hours</p>
         </td>
         <td>
            <input 
@@ -261,17 +263,17 @@
         <td>
             <button
               pButton
-              icon="pi pi-check-circle"
+              icon="pi pi-send"
               [disabled]="
-                row.approvedHr > row.expect_othr 
-                || row.approvedHr == null  
-                || row.approvedHr > getMaxHours(row.type)  
+                row.requestedHour > row.expect_othr 
+                || row.requestedHour == null  
+                || row.requestedHour > getMaxHours(row.type)  
                 || loading
-                || row.approvedHr < 0 
+                || row.requestedHour < 0 
                 || !row.flag
               "
-              (click)="approve(row)"
-              aria-label="approve button"
+              (click)="raiseRequest(row)"
+              aria-label="request button"
             >
             </button>
         </td>
