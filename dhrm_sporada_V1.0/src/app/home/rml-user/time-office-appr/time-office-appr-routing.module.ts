@@ -28,6 +28,8 @@ import { RejoinApprovalComponent } from "./rejoin-approval/rejoin-approval.compo
 import { AttendanceReprocessNewComponent } from "./attendance-reprocess-new/attendance-reprocess-new.component";
 import { CoffReservedHoursComponent } from "./coff-reserved-hours/coff-reserved-hours.component";
 import { ChangeReservedEhComponent } from "./change-reserved-eh/change-reserved-eh.component";
+import { ManagerExcessHourRequestsComponent } from "./manager-excess-hour-requests/manager-excess-hour-requests.component";
+import { ManagerOtCoffRequestsComponent } from "./manager-ot-coff-requests/manager-ot-coff-requests.component";
 
 const routes: Routes = [
   {
@@ -154,6 +156,14 @@ const routes: Routes = [
   {
     path: "attendance/reprocess/new",
     component: AttendanceReprocessNewComponent,
+  },
+  {
+    path: "eh/requests",
+    component: ManagerExcessHourRequestsComponent,
+  },
+  {
+    path: "ot/requests",
+    component: ManagerOtCoffRequestsComponent,
   },
 ];
 

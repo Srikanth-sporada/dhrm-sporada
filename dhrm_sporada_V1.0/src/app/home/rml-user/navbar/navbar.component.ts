@@ -112,6 +112,7 @@ export class NavbarComponent implements OnInit,AfterViewInit,AfterViewChecked {
   isTimeOfficeStatusExpanded: boolean = false;
   isTimeOfficeExpanded: boolean = false;
   isApprovalExpanded: boolean = false;
+  isRequestsExpanded:boolean = false;
   isSkillDevExpanded: boolean = false;
   isPeoplePlaningExpanded: boolean = false;
   isPmpdExpanded: boolean = false;

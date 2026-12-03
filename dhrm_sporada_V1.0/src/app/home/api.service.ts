@@ -1102,6 +1102,10 @@ export class ApiService {
      return this.http.get(this.url + `/api/v1/approvals/eh/manager?empl_slno=${sessionStorage.getItem("emp_id")}&from=${fromDate}&to=${toDate}`);
     }
   }
+
+  getTraineeExcessHoursRequests(data:any){
+    return this.http.get(this.url + `/api/v1/requests/eh/manager?empId=${data.empId}&flag=${data.flag}`)
+  }
   /**
    * get data for reserved exess hour change reserved flags
    * @param {*} data

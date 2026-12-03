@@ -88,6 +88,8 @@ import { HrLopApplyComponent } from "./hr-lop-apply/hr-lop-apply.component";
 import { HrAppliedLopRecordComponent } from "./hr-applied-lop-record/hr-applied-lop-record.component";
 import { CoffReservedHoursComponent } from "./coff-reserved-hours/coff-reserved-hours.component";
 import { ChangeReservedEhComponent } from "./change-reserved-eh/change-reserved-eh.component";
+import { ManagerExcessHourRequestsComponent } from "./manager-excess-hour-requests/manager-excess-hour-requests.component";
+import { ManagerOtCoffRequestsComponent } from "./manager-ot-coff-requests/manager-ot-coff-requests.component";
 @NgModule({
   declarations: [
     CompOffApprComponent,
@@ -139,6 +141,8 @@ import { ChangeReservedEhComponent } from "./change-reserved-eh/change-reserved-
     TimeOfficeApprovalLoaderComponent,
     CoffReservedHoursComponent, // #new
     ChangeReservedEhComponent, // #new
+    ManagerExcessHourRequestsComponent, // #NEW
+    ManagerOtCoffRequestsComponent, // new
   ],
   imports: [
     MatNativeDateModule,

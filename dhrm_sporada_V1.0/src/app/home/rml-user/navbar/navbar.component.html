@@ -1217,6 +1217,42 @@
           </mat-expansion-panel>
         </div>
 
+        <!-- requests -->
+         <div *ngIf="!showEhModulesForTrainee && (isadmin == 'true' || ishrappr == 'true' || isRA || Is_CHR === 'true')">
+          <mat-expansion-panel
+            [class.mat-elevation-z0]="true"
+            dense
+            class=" mx-2 my-2 rounded-lg"
+            [(expanded)]="isRequestsExpanded"
+          >
+            <mat-expansion-panel-header 
+              [ngClass]="isRequestsExpanded ? 'text-gray-600 font-semibold border-2 border-blue-600 bg-[var(--transparent)]' : 'text-gray-600 font-semibold'"
+            >
+              <mat-icon class="icon-pad" [ngClass]="isRequestsExpanded ? 'text-blue-600' : 'text-gray-600'">near_me</mat-icon>
+              Requests
+            </mat-expansion-panel-header>
+            <mat-nav-list  class="!mx-1 text-gray-600">
+              <a
+                *ngIf="isRA"
+                mat-list-item
+                routerLink="/rhrm/time-office-appr/eh/requests"
+                routerLinkActive="!text-blue-600 !font-semibold bg-gray-100 mt-2 border-l-4 border-blue-600"
+                class="rounded-sm"
+              >
+                <mat-icon class="icon-pad">browse_gallery</mat-icon>Excess Hour Requests</a>
+
+              <a
+                *ngIf="isRA"
+                mat-list-item
+                routerLink="/rhrm/time-office-appr/ot/requests"
+                routerLinkActive="!text-blue-600 !font-semibold bg-gray-100 mt-2 border-l-4 border-blue-600"
+                class="rounded-sm"
+              >
+                <mat-icon class="icon-pad">polymer</mat-icon>OT/COFF Requests</a
+              >
+            </mat-nav-list>
+          </mat-expansion-panel>
+         </div>
         <!-- Skill Development -->
         <div *ngIf="istrainee == 'false' && Is_CFIN === 'false'">
           <mat-expansion-panel

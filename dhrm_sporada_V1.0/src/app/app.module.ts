@@ -71,6 +71,7 @@ import { ClOnboardFormComponent } from "./home/rml-user/new-joiners/cl-onboard-f
 
 
 
+
 @NgModule({
   declarations: [
     AppComponent,
@@ -88,7 +89,7 @@ import { ClOnboardFormComponent } from "./home/rml-user/new-joiners/cl-onboard-f
     WorkmenLoginComponent,
     ExecutiveLoginComponent,
     ClOnboardNewComponent, //#NEW
-    ClOnboardFormComponent,
+    ClOnboardFormComponent, 
   ],
   imports: [
     BrowserModule,
