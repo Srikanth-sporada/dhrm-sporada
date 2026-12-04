@@ -17,7 +17,7 @@ export class DatefilterPipe implements PipeTransform {
       // format date for filter
     date = moment(date).format('YYYY-MM-DD');
      return items.filter((item:any) => {
-      return item.att_date == date || item.ot_dt ==date 
+      return item.att_date == date || item.ot_dt == date || item.workedDate == date
     });
     }
    

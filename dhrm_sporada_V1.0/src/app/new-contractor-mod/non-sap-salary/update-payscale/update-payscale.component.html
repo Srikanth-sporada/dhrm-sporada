@@ -104,6 +104,7 @@
                         <td class="!px-2 !py-4 !rounded-s-md text-center">
                           <span class="bg-blue-100 px-2 py-1 rounded-md font-semibold text-blue-600" *ngIf="data.Salary_Status=='APPROVED'">{{data.Salary_Status || '-'}}</span>
                           <span class="bg-green-100 px-2 py-1 rounded-md font-semibold text-green-600" *ngIf="data.Salary_Status=='OPEN'">{{data.Salary_Status || '-'}}</span>
+                          <span class="bg-orange-100 px-2 py-1 rounded-md font-semibold text-orange-600" *ngIf="data.Salary_Status=='REWORK'">{{data.Salary_Status || '-'}}</span>
                         </td>
                         <td class="!px-2 !py-4 !rounded-s-md">{{data.Rework_Remarks || '-'}} </td>
 <!-- 
