@@ -90,6 +90,7 @@ import { CoffReservedHoursComponent } from "./coff-reserved-hours/coff-reserved-
 import { ChangeReservedEhComponent } from "./change-reserved-eh/change-reserved-eh.component";
 import { ManagerExcessHourRequestsComponent } from "./manager-excess-hour-requests/manager-excess-hour-requests.component";
 import { ManagerOtCoffRequestsComponent } from "./manager-ot-coff-requests/manager-ot-coff-requests.component";
+import { RejectionReasonComponent } from "src/app/rejection-reason/rejection-reason.component";
 @NgModule({
   declarations: [
     CompOffApprComponent,
@@ -142,7 +143,8 @@ import { ManagerOtCoffRequestsComponent } from "./manager-ot-coff-requests/manag
     CoffReservedHoursComponent, // #new
     ChangeReservedEhComponent, // #new
     ManagerExcessHourRequestsComponent, // #NEW
-    ManagerOtCoffRequestsComponent, // new
+    ManagerOtCoffRequestsComponent, // new,
+    RejectionReasonComponent,
   ],
   imports: [
     MatNativeDateModule,

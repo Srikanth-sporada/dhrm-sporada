@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy,ChangeDetectorRef,ViewChildren,QueryList,ElementRef} from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy,ChangeDetectorRef,ViewChildren,QueryList,ElementRef, HostListener} from "@angular/core";
 import { ApiService } from "src/app/home/api.service";
 import * as XLSX from "xlsx-js-style";
 import { MessageService } from "primeng/api";
@@ -8,6 +8,7 @@ import { environment } from "src/environments/environment.prod";
 import { Utility } from "src/app/utils/utils";
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { ConfirmationComponent } from 'src/app/confirmation/confirmation.component';
+import { RejectionReasonComponent } from "src/app/rejection-reason/rejection-reason.component";
 
 @Component({
   selector: 'app-manager-excess-hour-requests',
@@ -18,16 +19,10 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
 
  data: any = [];
    filterDate: any = "";
-   fromDate:Date = moment().subtract(120,'days').toDate();
-   toDate:Date = moment().toDate();
-   toMaxDate:Date = moment().toDate();
    lines: any;
    selectedLine: any = "All";
-   bulkSelectReservationFlag:boolean = false;
-   coffExpiry:number = 1;
    userEnteredGenID: any;
    loading: any = false;
-   max_hrs: any;
    all: any;
    userDetails: any;
    excessHourData: any;
@@ -36,7 +31,6 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
    selectedType:string|null = null
    bulkApproveData:any = [];
    coffLimits:any = [];
-   setActualEH:boolean =  environment?.setActualEH;
    startCount:number = 0; // init page number
    paginationRowLimit:number = environment?.paginationRowLimit;
    paginationRowsPerPage:any[] = environment?.paginationRowsPerPage;
@@ -46,6 +40,7 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
    plantCode:any = sessionStorage.getItem("plantcode");
    userName:any = sessionStorage.getItem("user_name");
    isApiCalled:boolean = false;
+   rejectData:object = {};
    /** primeng data table ref */
    @ViewChildren('rowRef') rows!: QueryList<ElementRef>;
  
@@ -74,8 +69,6 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
          this.selectedLine = String(this.all.line_code);
          console.log('LINE',this.selectedLine)
      }
-      /** get allowed OT hours */
-     this.getAllowedOtHours();
      /** get lines by dept */
      this.getLineByDepartment();
      /** get EH data */
@@ -99,30 +92,34 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
  
       this.clear();
    }
-   /**
-    * get Allowed OT hours
-    * @property {*} max_hrs allowed ot hours day
-    */
-   getAllowedOtHours(){
-      this.apiService.getAllowedOtHours().subscribe({
-       next: (response: any) => {
-         if (response.status == "success") {
-           console.log('ALLOWED OT HRS:', response.data);
-           this.max_hrs = response.data.day;
-         } else {
-           this.messageService.add({
-             severity: "warn",
-             summary: response.message,
-           });
-         }
-       },
-       error: (error) => {
-         console.error('GET ALLOWED OT HOURS API ERROR',error);
-         this.messageService.add({ severity: "error", summary: error.message });
+   @HostListener('document:keydown', ['$event'])
+   keyboardBulkApproveHandler(event:KeyboardEvent){
+    /** selected bulk approval SHIFT + ENTER */
+     if(event.shiftKey && event.key === 'Enter' && !this.isApiCalled){
+       event.preventDefault();
+       console.log('BULK APPROVE DATA:', this.bulkApproveData)
+       if([...this.bulkApproveData].some((data:any) => data.selected == true)){
+         this.bulkApproveEH();
+       }else{
+        console.log('TEST:',[...this.bulkApproveData].some((data:any) => data.selected == true));
+        this.messageService.add({severity:'warn',summary:'Nothing selected for approval'})
        }
-      });
+       console.log('BULK', this.bulkApproveData)
+     }
+
+    /** clear CTRL + X */
+    if(event.ctrlKey && (event.key === 'x' || event.key === 'X')){
+      this.clear();
+    }
+
+    /** select all paginated row */
+    if(event.shiftKey && (event.key === 'a' || event.key === 'A')){
+      console.log(event)
+
+      this.selectAll = !this.selectAll;
+      this.handelSelectAll(true)
+    }
    }
- 
    /**
     * coff limits for valid from and to calculations
     * @memberof ExcesshrApproveComponent
@@ -151,21 +148,21 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
     * @property {*} lines 
     */
    getLineByDepartment(){
-     this.apiService.getlineBydept().subscribe(
-       (response: any) => {
+     this.apiService.getlineBydept().subscribe({
+      next: (response: any) => {
          this.lines = response;
          this.lines.unshift({ Line_Name: "All" });
          console.log(response);
        },
-       (error) => {
-         console.error('ERROR:',error);
+       error:(error) => {
+         console.error('GET LINE API ERROR:',error);
          this.messageService.add({ severity: "error", summary: error.message });
        }
-     );
+     });
    }
    /**
     * get EH data
-    * @property {*} data mapped with approverHr & reason
+    * @property {*} data mapped with rejectReason and selected props
     */
    getData(page?:string|number , limit?:string|number) {
     const data = {
@@ -176,10 +173,10 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
        next: (response: any) => {
            console.log('EHR DATA:',response.data);
            /** map with approvedHr, reason, selected props */
-           response.data.map((element: any) => {
-             return [{...element, rejectReason:null, selected:false }];
+          const mappedDataArr = response.data.map((element: any) => {
+             return {...element, rejectReason:null, selected:false };
            });
-           this.data = this.cleanCircularReferences(response.data) // cleaning circular references
+           this.data = this.cleanCircularReferences(mappedDataArr) // cleaning circular references
            /** excess hour data copy for filters */
            this.excessHourData = this.data;
            console.log('MAPPED EHR DATA:',this.data);
@@ -193,21 +190,6 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
      });
    }
  
-   /**
-    * get Max hours for show message
-    * @property {*} max_hrs
-    * @param type  EH data
-    *  */ 
-   getMaxHours(type: any) {
-     if (type === "W" || type === "N" || type === "F") {
-       return 12; // 12 default value
-     } else if (type === "R") {
-       return this.max_hrs;
-     } else {
-       return this.max_hrs;
-     }
-   }
- 
    /** 
     * approve EH 
     * @property {boolean} loading
@@ -218,48 +200,45 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
      this.loading = true;
  
      let data = {
-       plant: this.plantCode,
-       emp_id: item.cemp_id,
-       date: item.att_date,
-       hours: item.approvedHr,
-       flag:item.flag,
-       approved_by: this.userName,
-       reason: item.reason,
-       shift_id: item.shift,
-       type: item.type,
-       // new props
-       currentPayrollEndDate:moment(item.lastBillDate).add(1,'month').format('YYYY-MM-DD'),
-       //validFrom: item.currentPayrollDate,
-       //validTo: moment(item.lastBillDate).add(this.coffExpiry,'month').format('YYYY-MM-DD'),
-       validFrom: moment(item.att_date).subtract(this.coffLimits.startLimit,'day').format('YYYY-MM-DD'),
-       validTo: moment(item.att_date).add(this.coffLimits.endLimit,'day').format('YYYY-MM-DD'),
-       isTrainee:false,
-     };
+             plant: this.plantCode,
+             emp_id: item.aplnSlno,
+             date: item.workedDate,
+             hours: item.requestedHours,
+             flag: item.reservationFlag,  
+             approved_by: this.userName,
+             reason: item.requestReason || 'TRANEE EH REQUEST APPROVE',
+             shift_id: item.shiftId,
+             type: item.otType,
+             currentPayrollEndDate:item.payrollEndDate,
+             validFrom: moment(item.workedDate).subtract(this.coffLimits.startLimit,'day').format('YYYY-MM-DD'),
+             validTo: moment(item.workedDate).add(this.coffLimits.endLimit,'day').format('YYYY-MM-DD'),
+             isTrainee:true,
+           };
  
      console.log('APPROVE DATA:',data);
      /** EH approval API */
-     this.apiService.approveExcessHr([data]).subscribe({
-       next: (response: any) => {
-         if(response?.status == 'completed'){
-           this.findBulkApprovedFailedData(response?.results || []);
-           this.findBulkApprovedSuccessData(response?.results || []);
-            /** this opens and sets apicall button state false */
-           this.openBulkStatusModal(response?.results || []);
-           this.loading = false;
-           this.isApiCalled = false;
-         }else{
-           this.isApiCalled = false;
-           this.messageService.add({severity:'error',summary:'Oops! Something went wrong.'});
-           this.loading = false;
-         }
-       },
-       error: (error) => {
-         console.error('ERROR:',error);
-         this.messageService.add({ severity: "error", summary: error?.error?.message });
-         this.loading = false;
-         this.isApiCalled = false;
-       }
-     });
+    //  this.apiService.approveExcessHr([data]).subscribe({
+    //    next: (response: any) => {
+    //      if(response?.status == 'completed'){
+    //        this.findBulkApprovedFailedData(response?.results || []);
+    //        this.findBulkApprovedSuccessData(response?.results || []);
+    //         /** this opens and sets apicall button state false */
+    //        this.openBulkStatusModal(response?.results || []);
+    //        this.loading = false;
+    //        this.isApiCalled = false;
+    //      }else{
+    //        this.isApiCalled = false;
+    //        this.messageService.add({severity:'error',summary:'Oops! Something went wrong.'});
+    //        this.loading = false;
+    //      }
+    //    },
+    //    error: (error) => {
+    //      console.error('ERROR:',error);
+    //      this.messageService.add({ severity: "error", summary: error?.error?.message });
+    //      this.loading = false;
+    //      this.isApiCalled = false;
+    //    }
+    //  });
    }
  
    /** 
@@ -366,12 +345,7 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
       this.selectedLine = 'All';
       this.userEnteredGenID = '';
       this.bulkApproveData = [];
-      this.data.forEach((ehData:any) => {
-       ehData.selected = false;
-       ehData.reason = '';
-       ehData.approvedHr = null;
-       ehData.flag = null;
-      });
+      this.data.forEach((ehData:any) => ehData.selected = false);
       this.selectAll = false;
    }
  
@@ -385,10 +359,11 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
      /** actual hours here checked expect_othr is > ot per day limit
      */
     console.log('BULK SELECTED:',this.selectAll);
-   /** filtered EH data based on the use applied filters @var filteredEHData */
+   /** filtered EH data based on the user applied filters @var filteredEHData */
     let filteredEHData:any = [];
    /** slice array based on the rendered table row for bulk select */
-    const pagedLimitData = [...this.data].slice(this.startCount, this.endCount);
+    const pagedLimitData = this.data.slice(this.startCount, this.endCount);
+    console.log('DATA:', this.data)
     console.log('PAGED LIMIT:', pagedLimitData);
    /** format js date object to YYYY-MM-DD @var formattedDate */
     const formattedDate:any = this.filterDate == '' ? '' : moment(this.filterDate).format('YYYY-MM-DD');
@@ -398,7 +373,7 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
        if(formattedDate && this.selectedLine !== 'All' && this.selectedLine !== null){
          /** filter user applied filter. check only expired */
          filteredEHData = pagedLimitData.filter((ehData:any) => {
-           if(ehData.att_date == formattedDate && ehData.Line_Name == this.selectedLine && ehData.expired == 0){
+           if(ehData.workedDate == formattedDate && ehData.Line_Name == this.selectedLine){
              return ehData;
            }
          })
@@ -406,7 +381,7 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
        /** checking if date filter applied */
        else if(formattedDate ){
          filteredEHData = pagedLimitData.filter((ehData:any) => {
-           if(ehData.att_date == formattedDate && ehData.expired == 0){
+           if(ehData.workedDate == formattedDate){
              return ehData;
            }
          })
@@ -414,42 +389,30 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
        /** checking if line filter applied */
        else if(this.selectedLine !== 'All' && this.selectedLine !== null){
         filteredEHData = pagedLimitData.filter((ehData:any) => {
-           if(ehData.Line_Name == this.selectedLine && ehData.expired == 0){
+           if(ehData.Line_Name == this.selectedLine){
              return ehData;
            }
          })
        }else{
          /** set not expired data EH data */
-         filteredEHData = pagedLimitData.filter((ehData:any) => ehData.expired == 0);
+         filteredEHData = pagedLimitData
        }
        /** mapping filtered data  */
-       console.log('FILTERED DATA:',filteredEHData)
+       console.log('FILTERED DATA:',filteredEHData);
        if(isSelectAll){
-         this.bulkApproveData = filteredEHData.map((ehData:any) => {
-         let approvedEH:number;
-         /** set approvedHr based on user value @property {boolean} setActualEH */
-         if(this.setActualEH){
-           approvedEH = ehData.expect_othr
-         }else{
-           /** check max_hrs  */
-            // approvedEH = ehData.expect_othr > this.max_hrs  ? this.max_hrs : ehData.expect_othr;
-             approvedEH = ehData.expect_othr > this.getMaxHours(ehData?.type)  ? this.getMaxHours(ehData?.type) : ehData.expect_othr;
-         }
-         /** set approved Hour and reason */
-         ehData.approvedHr = approvedEH;
-         ehData.reason = `BULK EH APPROVED:${ehData.gen_id}`;
-         ehData.selected = true;
-         ehData.flag = this.bulkSelectReservationFlag ? 'RFO' : 'RFC';
-         return ehData;
-       });
-        console.log('BULK DATA:',this.bulkApproveData);
+        /** change filtered data selected prop as TRUE */
+        filteredEHData.forEach((ehData:any) => {
+          ehData.selected = true
+        })
+        /**set bulk approve data */
+        this.bulkApproveData = filteredEHData.map((ehData:any) => {return {...ehData, selected:true}});
+       }else{
+         /** change filtered data selected prop as FALSE */
+        filteredEHData.forEach((ehData:any) => {
+          ehData.selected = false
+        })
+        this.bulkApproveData = filteredEHData.filter((ehdata:any) => ehdata.selected == true);
        }
-       /** if user de select all filter only selected */
-       else{
-         this.bulkApproveData =  this.bulkApproveData.filter((ehData:any) => ehData.selected == true)
-         console.log('DE SELECT',this.bulkApproveData)
-       }
-     
      } else{
        /** clear all data */
        this.clear();
@@ -463,22 +426,9 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
        if(this.selectAll){
          /** check if event  */
          if(event.checked){
-           let approvedEH:number;
-           /** set approvedHr based on user value */
-           if(this.setActualEH){
-             approvedEH = data.expect_othr
-           }else{
-             // approvedEH = data.expect_othr > this.max_hrs  ? this.max_hrs : data.expect_othr;
-             approvedEH = data.expect_othr > this.getMaxHours(data?.type)  ? this.getMaxHours(data?.type) : data.expect_othr;
-           }
-           /** set approved hour and reason */
-           data.approvedHr = approvedEH;
-           data.reason = `BULK EH APPROVED:${data.gen_id}`;
-           data.flag = this.bulkSelectReservationFlag ? 'RFO' : 'RFC';
-           const mappedData = {...data,approvedHr:approvedEH,reason:`BULK EH APPROVED:${data.gen_id}`}
            console.log('SELECTED DATA:',data);
            /** remove selected data from @property {*} bulkApproveData */
-           const filteredEhData = this.bulkApproveData.filter((ehData:any) => ehData.gen_id != data.gen_id && ehData.att_date != data.att_date);
+           const filteredEhData = this.bulkApproveData.filter((ehData:any) => ehData.genId != data.genId && ehData.workedDate != data.workedDate);
            console.log('REMOVED DATA:',filteredEhData);
            /** push selected data */
            filteredEhData.push(data);
@@ -488,12 +438,8 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
          }
          /** check if unchecked */
          else{
-           /** set approved hour and reason to default if user unchecked */
-           data.approvedHr = null;
-           data.reason = "";
-           data.flag = null;
            /** find selected element index */
-           const indexOfElemToRemove = this.bulkApproveData.findIndex((item:any) => item.gen_id == data.gen_id && item.att_date == data.att_date);
+           const indexOfElemToRemove = this.bulkApproveData.findIndex((item:any) => item.genId == data.genId && item.workedDate == data.workedDate);
            console.log('INDEX',indexOfElemToRemove)
            /** remove unselected array */
            if (indexOfElemToRemove !== -1) {
@@ -505,41 +451,15 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
        /** if select all is unchecked */
        else{
          /** check if checked */
-         if(event.checked){
-         let approvedEH:number;
-         /** set approvedHr based on user value */
-         if(this.setActualEH){
-           approvedEH = data.expect_othr
-         }else{
-            // approvedEH = data.expect_othr > this.max_hrs  ? this.max_hrs : data.expect_othr;
-            approvedEH =  data.expect_othr > this.getMaxHours(data?.type)  ? this.getMaxHours(data?.type) : data.expect_othr;
-         }
-         /** set approved hour and reason */
-         data.approvedHr = approvedEH;
-         data.reason = `BULK EH APPROVED:${data.gen_id}`;
-         data.flag = this.bulkSelectReservationFlag ? 'RFO' : 'RFC';
-       const mappedData = {...data,approvedHr:approvedEH,reason:`BULK EH APPROVED:${data.gen_id}`}
-       console.log('MAPPED DATA SINGLE:',data);
-       /** find selected data from @property {*} data */
-       const filteredEhData = this.data.filter((ehData:any) => {
-         if(ehData.gen_id == data.gen_id && ehData.att_date == data.att_date){
-           return ehData;
-         }
-       });
-       console.log('FILTERED DATA SINGLE:',filteredEhData)
-       /** push newely mapped data to @var filteredEhData */
-       filteredEhData.push(data);
-       this.bulkApproveData.push(data);
-       console.log('SINGLE BULK DATA:',this.bulkApproveData)
+          if(event.checked){
+          console.log('MAPPED DATA SINGLE:',data);
+          this.bulkApproveData.push(data);
+          console.log('SINGLE BULK DATA:',this.bulkApproveData)
        }
        /** check if checked */
        else{
-         /** set approved hour and reason to default if user unchecked */
-         data.approvedHr = null;
-         data.reason = "";
-         data.flag = null;
          /** remove unselected array */
-         const indexOfElemToRemove = this.bulkApproveData.findIndex((item:any) => item.gen_id == data.gen_id && item.att_date == data.att_date)
+         const indexOfElemToRemove = this.bulkApproveData.findIndex((item:any) => item.genId == data.genId && item.workedDate == data.workedDate)
          /** splice element */
          if (indexOfElemToRemove !== -1) {
            this.bulkApproveData.splice(indexOfElemToRemove,1);
@@ -558,45 +478,45 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
      const mappedData:any = [];
      this.bulkApproveData.forEach((bulkData:any) => {
        /** format only not expired excess hour data */
-       if(bulkData.expired == 0){
+       if(bulkData.selected){
           const apiDataFormat = {
+             id:bulkData.id,
              plant: this.plantCode,
-             emp_id: bulkData.cemp_id,
-             date: bulkData.att_date,
-             hours: bulkData.approvedHr,
-             flag: bulkData.flag, // default flag RFC || RFO 
+             emp_id: bulkData.aplnSlno,
+             date: bulkData.workedDate,
+             hours: bulkData.requestedHours,
+             flag: bulkData.reservationFlag,  
              approved_by: this.userName,
-             reason: bulkData.reason,
-             shift_id: bulkData.shift,
-             type: bulkData.type,
+             reason: bulkData.requestReason || 'TRANEE EH REQUEST APPROVE',
+             shift_id: bulkData.shiftId,
+             type: bulkData.otType,
+             rejectReason: bulkData.rejectReason,
              // new props
-             currentPayrollEndDate:moment(bulkData.lastBillDate).add(1,'month').format('YYYY-MM-DD'),
-             //validFrom: bulkData.currentPayrollDate,
-             //validTo: moment(bulkData.lastBillDate).add(this.coffExpiry,'month').format('YYYY-MM-DD'),
-             validFrom: moment(bulkData.att_date).subtract(this.coffLimits.startLimit,'day').format('YYYY-MM-DD'),
-             validTo: moment(bulkData.att_date).add(this.coffLimits.endLimit,'day').format('YYYY-MM-DD'),
-             isTrainee:false,
+             currentPayrollEndDate:bulkData.payrollEndDate,
+             validFrom: moment(bulkData.workedDate).subtract(this.coffLimits.startLimit,'day').format('YYYY-MM-DD'),
+             validTo: moment(bulkData.workedDate).add(this.coffLimits.endLimit,'day').format('YYYY-MM-DD'),
+             isTrainee:true,
            }
        /** push formatted data */
        mappedData.push(apiDataFormat);
        }
      });
      /** bulk approve API call */
-     this.apiService.approveExcessHr(mappedData).subscribe({
-        next: (response:any) => {
-         if(response?.status == 'completed'){
-             this.findBulkApprovedFailedData(response?.results || []);
-             this.findBulkApprovedSuccessData(response?.results || []);
-             /** this opens and sets apicall button state false */
-             this.openBulkStatusModal(response?.results || []);
-         }
-        },
-        error: (error:any) => {
-         this.isApiCalled = false;
-         console.log('ERROR:',error);
-         this.messageService.add({severity:'error',summary:error?.error?.message});
-        }
-     });
+    //  this.apiService.approveExcessHr(mappedData).subscribe({
+    //     next: (response:any) => {
+    //      if(response?.status == 'completed'){
+    //          this.findBulkApprovedFailedData(response?.results || []);
+    //          this.findBulkApprovedSuccessData(response?.results || []);
+    //          /** this opens and sets apicall button state false */
+    //          this.openBulkStatusModal(response?.results || []);
+    //      }
+    //     },
+    //     error: (error:any) => {
+    //      this.isApiCalled = false;
+    //      console.log('ERROR:',error);
+    //      this.messageService.add({severity:'error',summary:error?.error?.message});
+    //     }
+    //  });
      console.log('API FORMATTED DATA:',mappedData);
    }
  
@@ -710,4 +630,24 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
    return JSON.parse(serialized);
  }
 
+ async openRejectionModal(rowData:object){
+
+  /** @property {object} rejectData data reset */
+  this.rejectData = {};
+
+  const rejectionModalRef = this.modalService.open(RejectionReasonComponent, {centered:true});
+  console.log('data', rowData);
+
+  /** modal closed function */
+  rejectionModalRef.closed.subscribe((data:any) => {
+    if(data.rejectReason){
+       this.rejectData = {...rowData, rejectReason:data.rejectReason};
+      const test = this.utlis.pickProperties(this.rejectData,['id','aplnSlno','test']);
+      console.log('rejection data with reason', this.rejectData);
+    }else{
+      this.messageService.add({severity:'warn',summary:'Popup closed with no reason'});
+    }
+  });
+
+ }
 }

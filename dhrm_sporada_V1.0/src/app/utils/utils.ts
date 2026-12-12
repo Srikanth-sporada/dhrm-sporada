@@ -244,4 +244,73 @@ export class Utility {
 
     return jsonData;
   }
+
+  /**
+ * Extracts specified properties from an object.
+ *
+ * @param source Source object
+ * @param keys Properties to extract
+ * @param strict Throw error if a property does not exist
+ * @returns New object containing only requested properties
+ *
+ * @example
+ * const employee = {
+ *   id: 1,
+ *   emp_id: 101,
+ *   name: 'Sri'
+ * };
+ *
+ * const payload = pickProperties(
+ *   employee,
+ *   ['id', 'emp_id']
+ * );
+ */
+  pickProperties<T extends Record<string, any>>(
+    source: T,
+    keys: string[],
+    strict = false
+  ): Partial<T> {
+
+    if (!source || typeof source !== 'object') {
+      throw new TypeError(
+        '[pickProperties] Invalid source object. Expected a non-null object.'
+      );
+    }
+
+    if (!Array.isArray(keys)) {
+      throw new TypeError(
+        '[pickProperties] Keys must be an array.'
+      );
+    }
+
+    if (keys.length === 0) {
+      throw new Error(
+        '[pickProperties] At least one property key must be provided.'
+      );
+    }
+
+    const result: Partial<T> = {};
+
+    for (const key of keys) {
+
+      if (!(key in source)) {
+
+        if (strict) {
+          throw new Error(
+            `[pickProperties] Property "${key}" does not exist on source object.`
+          );
+        }
+
+        console.warn(
+          `[pickProperties] Property "${key}" not found. Skipping.`
+        );
+
+        continue;
+      }
+
+      result[key as keyof T] = source[key];
+    }
+
+    return result;
+  }
 }
