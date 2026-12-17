@@ -1106,6 +1106,18 @@ export class ApiService {
   getTraineeExcessHoursRequests(data:any){
     return this.http.get(this.url + `/api/v1/requests/eh/manager?empId=${data.empId}&flag=${data.flag}`)
   }
+
+  getTraineeApprovedOt(aplnSlno: string | number, page?: string | number, limit?: string | number) {
+    if (page != null && page !== '' && limit != null && limit !== '') {
+      return this.http.get(this.url + `/api/v1/requests/eh/trainee/ot?aplnSlno=${aplnSlno}&page=${page}&limit=${limit}`);
+    } else {
+      return this.http.get(this.url + `/api/v1/requests/eh/trainee/ot?aplnSlno=${aplnSlno}`);
+    }
+  }
+
+  raiseTraineeOtRequest(data: any) {
+    return this.http.post(this.url + '/api/v1/requests/eh/trainee/ot', data);
+  }
   /**
    * get data for reserved exess hour change reserved flags
    * @param {*} data

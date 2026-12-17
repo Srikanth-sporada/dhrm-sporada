@@ -198,6 +198,7 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
      this.loading = true;
  
      let data = {
+             id: item.id,
              plant: this.plantCode,
              emp_id: item.aplnSlno,
              date: item.workedDate,
