@@ -1128,6 +1128,13 @@ export class ApiService {
     // old api /ars/approveExcessHr
     return this.http.post(this.url + `/api/v1/approvals/eh/manager/approve`, {data:data});
   }
+  approveTraineeExcessHourRequest(data:any){
+   return this.http.post(this.url + '/api/v1/requests/eh/manager/approve', {data:data})
+  }
+
+  rejectTraineeEHRequestSingle(data:any){
+   return this.http.post(this.url + '/api/v1/requests/eh/manager/reject', {data:data})
+  }
   /**
    * change reserved excess hours
    * @param {*} data

@@ -1,0 +1,11 @@
+:host ::ng-deep .p-paginator {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  :host ::ng-deep .p-paginator .p-paginator-current {
+    width: 100%;
+    text-align: center;
+  }
+}

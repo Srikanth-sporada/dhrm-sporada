@@ -1,0 +1,134 @@
+<!-- header -->
+<div class="!flex !items-center gap-2 py-2 !justify-between !shadow-md !my-4 mx-2 !rounded-md !px-4 !font-poppins border border-gray-400 h-auto flex-col md:flex-row md:!h-auto">
+  <div class="flex items-start justify-start flex-col w-full md:w-auto">
+    <h1 class="!text-[1.25rem] sm:!text-[1.5rem] !font-semibold flex items-center justify-center gap-2 text-blue-600">
+      <mat-icon>schedule</mat-icon>OT Request
+    </h1>
+    <p class="mt-1 text-gray-400 text-sm sm:text-base">Request OT hours for approval</p>
+  </div>
+  <!-- user details -->
+  <h1 *ngIf="userDetails" class="!text-[1rem] sm:!text-[1.25rem] !font-semibold flex items-center justify-start md:justify-center gap-2 text-blue-600 w-full md:w-auto break-words">
+    {{ userDetails }}
+  </h1>
+</div>
+
+<!-- Trainee OT PrimeNG Table -->
+<div class="mx-2 my-4 overflow-x-auto">
+  <p-table
+    #dt
+    [value]="data"
+    responsiveLayout="scroll"
+    [resizableColumns]="true"
+    [paginator]="true"
+    [showCurrentPageReport]="true"
+    [rowsPerPageOptions]="paginationRowsPerPage"
+    [rows]="toNumber(paginationRowsPerPage[0])"
+    [tableStyle]="{ 'min-width': '48rem' }"
+    [scrollable]="true"
+    scrollHeight="75vh"
+    styleClass="shadow-md rounded-lg p-datatable-striped"
+  >
+    <!-- table header -->
+    <ng-template pTemplate="header">
+      <tr class="!sticky !top-0 !z-10 !border-none !border-0">
+        <th class="!shadow !bg-blue-600 !font-poppins !text-left !text-white rounded-s-lg whitespace-nowrap">
+          Sl.No
+        </th>
+        <th
+          class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white whitespace-nowrap"
+          pSortableColumn="att_date"
+        >
+          Date
+          <p-sortIcon field="att_date"></p-sortIcon>
+        </th>
+        <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white whitespace-nowrap">
+          Actual Hours
+        </th>
+        <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white whitespace-nowrap">
+          Requested Hours
+        </th>
+        <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white whitespace-nowrap">
+          Request Reason
+        </th>
+        <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white rounded-e-lg whitespace-nowrap">
+          Action
+        </th>
+      </tr>
+    </ng-template>
+
+    <!-- table body -->
+    <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+      <tr class="!font-poppins !border-none !border-0">
+        <td class="whitespace-nowrap">
+          {{ rowIndex + 1 }}
+        </td>
+        <td class="whitespace-nowrap">
+          <div class="flex items-center gap-2">
+            <span>{{ row.att_date | date: 'dd-MM-yyyy' }}</span>
+            <p-badge
+              *ngIf="row?.type"
+              [value]="row?.type"
+              [severity]="row?.type == 'R' ? 'warning' : 'info'"
+            ></p-badge>
+          </div>
+        </td>
+        <td class="whitespace-nowrap">
+          {{ row.actual_hours ?? row.expect_othr }}
+        </td>
+        <td>
+          <input
+            class="text-center w-full min-w-[90px] sm:w-[110px] h-[40px]"
+            type="number"
+            [(ngModel)]="row.requestedHour"
+            pInputText
+            [min]="0"
+            placeholder="Hours"
+          />
+          <p
+            *ngIf="row.requestedHour != null && row.requestedHour > (row.actual_hours ?? row.expect_othr)"
+            class="text-red-500 text-xs mt-1"
+          >
+            Invalid hours
+          </p>
+        </td>
+        <td>
+          <input
+            type="text"
+            pInputText
+            [(ngModel)]="row.reason"
+            class="w-full min-w-[140px] sm:w-[180px] h-[40px]"
+            placeholder="Enter reason"
+          />
+        </td>
+        <td class="whitespace-nowrap">
+          <button
+            pButton
+            icon="pi pi-send"
+            label="Request"
+            class="p-button-sm"
+            [disabled]="
+              loading ||
+              row.requestedHour == null ||
+              row.requestedHour <= 0 ||
+              row.requestedHour > (row.actual_hours ?? row.expect_othr)
+            "
+            (click)="raiseRequest(row)"
+            aria-label="request button"
+          ></button>
+        </td>
+      </tr>
+    </ng-template>
+
+    <!-- empty state -->
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="6" class="text-center py-6 text-gray-500 font-poppins">
+          No OT records found.
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<!-- loader -->
+<app-time-office-loader *ngIf="loader.isLoding | async"></app-time-office-loader>

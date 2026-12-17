@@ -11,6 +11,8 @@ import { OverTimeComponent } from './over-time/over-time.component';
 import { CompOffComponent } from './comp-off/comp-off.component';
 import { TraineeEhRequestComponent } from './trainee-eh-request/trainee-eh-request.component';
 import { EhTrianeeModulesGuard } from '../../Guards/TimeOffice.guard';
+import { TraineeOtComponent } from './trainee-ot/trainee-ot.component';
+import { TraineeCoffComponent } from './trainee-coff/trainee-coff.component';
 
 const routes: Routes = [
   {
@@ -53,6 +55,14 @@ const routes: Routes = [
     path:'eh/request',
     component:TraineeEhRequestComponent,
     canActivate: [EhTrianeeModulesGuard]
+  },
+  {
+    path:'trainee-ot',
+    component:TraineeOtComponent
+  },
+  {
+    path:'trainee-coff',
+    component:TraineeCoffComponent
   }
 ];
 

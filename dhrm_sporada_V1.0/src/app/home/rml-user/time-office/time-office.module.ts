@@ -41,6 +41,8 @@ import { TableModule } from "primeng/table";
 import { BadgeModule } from "primeng/badge";
 import { TraineeEhRequestComponent } from "./trainee-eh-request/trainee-eh-request.component";
 import { TimeOfficeLoaderComponent } from "./time-office-loader/time-office-loader.component";
+import { TraineeOtComponent } from "./trainee-ot/trainee-ot.component";
+import { TraineeCoffComponent } from "./trainee-coff/trainee-coff.component";
 @NgModule({
   declarations: [
     CalenderComponent,
@@ -55,6 +57,8 @@ import { TimeOfficeLoaderComponent } from "./time-office-loader/time-office-load
     ForgottopunchpopupComponent,
     TraineeEhRequestComponent,
     TimeOfficeLoaderComponent,
+    TraineeOtComponent,
+    TraineeCoffComponent,
   ],
   imports: [
     MatNativeDateModule,

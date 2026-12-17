@@ -35,8 +35,6 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
    paginationRowLimit:number = environment?.paginationRowLimit;
    paginationRowsPerPage:any[] = environment?.paginationRowsPerPage;
    endCount:number = Number(this.paginationRowsPerPage[0])// init end count
-   successDataCount:number = 0;
-   failedDataCount:number = 0;
    plantCode:any = sessionStorage.getItem("plantcode");
    userName:any = sessionStorage.getItem("user_name");
    isApiCalled:boolean = false;
@@ -217,28 +215,26 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
  
      console.log('APPROVE DATA:',data);
      /** EH approval API */
-    //  this.apiService.approveExcessHr([data]).subscribe({
-    //    next: (response: any) => {
-    //      if(response?.status == 'completed'){
-    //        this.findBulkApprovedFailedData(response?.results || []);
-    //        this.findBulkApprovedSuccessData(response?.results || []);
-    //         /** this opens and sets apicall button state false */
-    //        this.openBulkStatusModal(response?.results || []);
-    //        this.loading = false;
-    //        this.isApiCalled = false;
-    //      }else{
-    //        this.isApiCalled = false;
-    //        this.messageService.add({severity:'error',summary:'Oops! Something went wrong.'});
-    //        this.loading = false;
-    //      }
-    //    },
-    //    error: (error) => {
-    //      console.error('ERROR:',error);
-    //      this.messageService.add({ severity: "error", summary: error?.error?.message });
-    //      this.loading = false;
-    //      this.isApiCalled = false;
-    //    }
-    //  });
+     this.apiService.approveTraineeExcessHourRequest([data]).subscribe({
+       next: (response: any) => {
+         if(response?.status == 'completed'){
+            /** this opens and sets apicall button state false */
+           this.openBulkStatusModal(response);
+           this.loading = false;
+           this.isApiCalled = false;
+         }else{
+           this.isApiCalled = false;
+           this.messageService.add({severity:'error',summary:'Oops! Something went wrong.'});
+           this.loading = false;
+         }
+       },
+       error: (error) => {
+         console.error('SINGLE TRAINEE EH REQUEST APPROVE API ERROR:',error);
+         this.messageService.add({ severity: "error", summary: error?.error?.message });
+         this.loading = false;
+         this.isApiCalled = false;
+       }
+     });
    }
  
    /** 
@@ -502,21 +498,19 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
        }
      });
      /** bulk approve API call */
-    //  this.apiService.approveExcessHr(mappedData).subscribe({
-    //     next: (response:any) => {
-    //      if(response?.status == 'completed'){
-    //          this.findBulkApprovedFailedData(response?.results || []);
-    //          this.findBulkApprovedSuccessData(response?.results || []);
-    //          /** this opens and sets apicall button state false */
-    //          this.openBulkStatusModal(response?.results || []);
-    //      }
-    //     },
-    //     error: (error:any) => {
-    //      this.isApiCalled = false;
-    //      console.log('ERROR:',error);
-    //      this.messageService.add({severity:'error',summary:error?.error?.message});
-    //     }
-    //  });
+     this.apiService.approveTraineeExcessHourRequest(mappedData).subscribe({
+        next: (response:any) => {
+         if(response.status == 'completed'){
+             /** this opens and sets apicall button state false */
+             this.openBulkStatusModal(response);
+         }
+        },
+        error: (error:any) => {
+         this.isApiCalled = false;
+         console.log('BULK APPROVE TRAINEE EH REQUEST ERROR:',error);
+         this.messageService.add({severity:'error',summary:error?.error?.message});
+        }
+     });
      console.log('API FORMATTED DATA:',mappedData);
    }
  
@@ -540,41 +534,19 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
        this.handelSelectAll(true);
      }
    }
-   /**
-    * count success data count based on status
-    * @property {*} succesuccessDataCount
-    * @param apiResponse
-    */
-   findBulkApprovedSuccessData(apiResponse:any){
-     apiResponse.forEach((data:any) => {
-       if(data?.status == 'success'){
-         this.successDataCount += 1;
-       }
-     })
-   }
-    /**
-    * count success data count based on status
-    *  @property {*} failedDataCount
-    * @param apiResponse
-    */
-   findBulkApprovedFailedData(apiResponse:any){
-     apiResponse.forEach((data:any) => {
-       if(data?.status == 'failed'){
-         this.failedDataCount += 1;
-       }
-     })
-   }
+   
+   
    /**
     * download failed data as excell sheet
     */
    downloadFailedData(apiResponse:any){
-     if(this.failedDataCount == 0){
+     if(apiResponse.failedCount == 0){
        this.messageService.add({severity:'warn',summary:'There no failed Data to download!'})
       return
      }
      /** filter failed data */
-     const failedData = apiResponse.filter((data:any) => {
-       if(data?.status == 'failed'){
+     const failedData = apiResponse.results.filter((data:any) => {
+       if(data.status == 'failed'){
          return data;
        }
      });
@@ -597,13 +569,10 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
      const confirmModalRef = this.modalService.open(ConfirmationComponent, {centered:true});
      confirmModalRef.componentInstance.confirmFunction = () => this.downloadFailedData(apiResponse);
      /** modal text */
-     confirmModalRef.componentInstance.confirmText = `${this.successDataCount} of ${this.bulkApproveData.length} SUCCESS and ${this.failedDataCount} of ${this.bulkApproveData.length} FAILED. Click YES to download failed data.`
+     confirmModalRef.componentInstance.confirmText = `${apiResponse.successCount} of ${apiResponse.totalCount} SUCCESS and ${apiResponse.failedCount} of ${apiResponse.totalCount} FAILED. Click YES to download failed data.`
      console.log('modal opened...');
      /** set success and failed count to default */
      confirmModalRef.closed.subscribe(() => {
-       this.successDataCount = 0;
-       this.failedDataCount = 0;
-       /** clear data & get excess hour data */
        this.clear();
        /** get data after modal closed */
        this.getData();
@@ -630,20 +599,34 @@ export class ManagerExcessHourRequestsComponent implements OnInit {
    return JSON.parse(serialized);
  }
 
- async openRejectionModal(rowData:object){
+ async openRejectionModal(rowData:any){
 
-  /** @property {object} rejectData data reset */
-  this.rejectData = {};
+  /** @property {array} rejectData data reset */
+  this.rejectData = [];
 
   const rejectionModalRef = this.modalService.open(RejectionReasonComponent, {centered:true});
   console.log('data', rowData);
 
   /** modal closed function */
   rejectionModalRef.closed.subscribe((data:any) => {
+
     if(data.rejectReason){
-       this.rejectData = {...rowData, rejectReason:data.rejectReason};
-      const test = this.utlis.pickProperties(this.rejectData,['id','aplnSlno','test']);
-      console.log('rejection data with reason', this.rejectData);
+       this.rejectData = [{id:rowData.id, emp_id:rowData.aplnSlno, date:rowData.workedDate, flag:rowData.reservationFlag, rejectReason:data.rejectReason}];
+       console.log('rejection data with reason', this.rejectData);
+
+      this.apiService.rejectTraineeEHRequestSingle(this.rejectData).subscribe({
+        next: (response:any) => {
+         if(response.status === 'completed'){
+           this.openBulkStatusModal(response)
+         }else{
+          this.messageService.add({severity:'erroor', summary:'oops! something went wrong'})
+         }
+        },
+        error: (error:any) => {
+          console.log('TRAINE REQUEST API ERROR:', error);
+          this.messageService.add({severity:'error', summary:error.error?.message || 'oops! something went wrong'})
+        }
+      })
     }else{
       this.messageService.add({severity:'warn',summary:'Popup closed with no reason'});
     }
