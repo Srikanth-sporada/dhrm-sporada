@@ -1,0 +1,47 @@
+:host ::ng-deep .ot-coff-tabview .p-tabview-nav {
+  border-bottom: 2px solid #e5e7eb;
+  background: transparent;
+}
+
+:host ::ng-deep .ot-coff-tabview .p-tabview-nav li .p-tabview-nav-link {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 600;
+  color: #4b5563;
+  padding: 0.75rem 1.25rem;
+  border-top-left-radius: 0.5rem;
+  border-top-right-radius: 0.5rem;
+  transition: all 0.2s ease;
+}
+
+:host ::ng-deep .ot-coff-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link {
+  color: #2563eb;
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+:host ::ng-deep .ot-coff-tabview .p-tabview-panels {
+  padding: 0.5rem 0 0 0;
+  background: transparent;
+}
+
+:host ::ng-deep .p-calendar,
+:host ::ng-deep .p-dropdown {
+  width: 100%;
+}
+
+:host ::ng-deep .p-datatable .p-datatable-thead > tr > th {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  :host ::ng-deep .ot-coff-tabview .p-tabview-nav li .p-tabview-nav-link {
+    padding: 0.6rem 0.85rem;
+    font-size: 0.875rem;
+  }
+
+  :host ::ng-deep .p-paginator {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    justify-content: center;
+  }
+}

@@ -1,1 +1,297 @@
-<p>manager-ot-coff-requests works!</p>
+<!-- Header -->
+<div class="!flex !items-start md:!items-center gap-2 py-3 !justify-between !shadow-md !my-4 mx-2 !rounded-md !px-4 !font-poppins border border-gray-400 h-auto flex-col md:flex-row">
+  <div class="flex items-start justify-start flex-col">
+    <h1 class="!text-[1.25rem] sm:!text-[1.5rem] !font-semibold flex items-center justify-center gap-2 text-blue-600 m-0">
+      <mat-icon>more_time</mat-icon>
+      <span>OT &amp; COFF Requests</span>
+    </h1>
+    <p class="mt-1 mb-0 text-sm sm:text-base text-gray-400">Approve/Reject Trainee raised OT/COFF requests</p>
+  </div>
+  <!-- User details -->
+  <h1 class="!text-[0.95rem] sm:!text-[1.1rem] lg:!text-[1.25rem] !font-semibold flex items-center gap-2 text-blue-600 m-0 break-words text-left md:text-right">
+    {{ userDetails }}
+  </h1>
+</div>
+
+<!-- PrimeNG Tabs -->
+<div class="mx-2 mb-4 !font-poppins">
+  <p-tabView
+    [(activeIndex)]="activeTabIndex"
+    (onChange)="onTabChange($event)"
+    [scrollable]="true"
+    styleClass="ot-coff-tabview">
+    <!-- OT Requests Tab -->
+    <p-tabPanel>
+      <ng-template pTemplate="header">
+        <div class="flex items-center justify-center gap-2">
+          <mat-icon class="icon-pad text-[1.25rem]">schedule</mat-icon>
+          <span>OT Requests</span>
+        </div>
+      </ng-template>
+      <ng-template pTemplate="content">
+        <ng-container *ngTemplateOutlet="requestsContent"></ng-container>
+      </ng-template>
+    </p-tabPanel>
+
+    <!-- COFF Requests Tab -->
+    <p-tabPanel>
+      <ng-template pTemplate="header">
+        <div class="flex items-center justify-center gap-2">
+          <mat-icon class="icon-pad text-[1.25rem]">event_available</mat-icon>
+          <span>COFF Requests</span>
+        </div>
+      </ng-template>
+      <ng-template pTemplate="content">
+        <ng-container *ngTemplateOutlet="requestsContent"></ng-container>
+      </ng-template>
+    </p-tabPanel>
+  </p-tabView>
+</div>
+
+<!-- Shared Tab Content -->
+<ng-template #requestsContent>
+  <!-- Filters Card -->
+  <div class="!shadow-md !my-3 !rounded-md pb-4 !px-4 !font-poppins border border-gray-400 bg-white">
+    <!-- Filter Header -->
+    <div class="flex items-center justify-between flex-wrap gap-2 pt-3 pb-1">
+      <h1 class="!text-[1.15rem] sm:!text-[1.3rem] !font-semibold gap-1.5 text-blue-600 flex items-center justify-start m-0">
+        <span>Filters</span>
+        <mat-icon>filter_alt</mat-icon>
+        <span class="bg-blue-200 rounded-md px-2 py-0.5 text-sm sm:text-base text-blue-700 font-semibold">
+          Total Count: {{ data?.length || 0 }}
+        </span>
+      </h1>
+      <!-- Download Button -->
+      <p-button
+        icon="pi pi-download"
+        styleClass="rounded-[1.5rem]"
+        (onClick)="exportexcel()"
+        ariaLabel="download">
+      </p-button>
+    </div>
+
+    <!-- Filter Row -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-3 mt-2 items-end">
+      <!-- Gen ID -->
+      <div class="font-poppins w-full p-fluid">
+        <label for="genIdInput" class="block text-gray-500 font-poppins mb-1 text-sm font-semibold">Gen ID</label>
+        <input
+          pInputText
+          id="genIdInput"
+          [(ngModel)]="userEnteredGenID"
+          class="w-full"
+          (input)="filterByGenID(); handleUserActionIfSelectedAllSelected();"
+          placeholder="Enter Gen ID" />
+      </div>
+
+      <!-- Date -->
+      <div class="w-full p-fluid">
+        <label for="filterDateInput" class="block font-semibold text-gray-500 mb-1 text-sm">Date</label>
+        <p-calendar
+          [(ngModel)]="filterDate"
+          (onSelect)="handleUserActionIfSelectedAllSelected()"
+          (onClearClick)="handleUserActionIfSelectedAllSelected()"
+          dateFormat="yy-mm-dd"
+          inputId="filterDateInput"
+          ariaLabel="calendar"
+          iconAriaLabel="calendar icon"
+          styleClass="w-full !font-poppins"
+          [showIcon]="true"
+          [showClear]="true">
+        </p-calendar>
+      </div>
+
+      <!-- Line Filter -->
+      <div class="font-poppins w-full p-fluid">
+        <label for="lineDropdown" class="block text-gray-500 font-poppins mb-1 text-sm font-semibold">Line</label>
+        <p-dropdown
+          [options]="lines"
+          (onChange)="handleUserActionIfSelectedAllSelected()"
+          [(ngModel)]="selectedLine"
+          optionLabel="Line_Name"
+          optionValue="Line_Name"
+          styleClass="w-full"
+          inputId="lineDropdown"
+          placeholder="Select Line">
+        </p-dropdown>
+      </div>
+
+      <!-- Action Buttons (Clear, Select All, Bulk Approve ONLY - No Bulk Reject) -->
+      <div class="flex flex-wrap lg:flex-nowrap items-center justify-start gap-2 sm:gap-3 pt-2 lg:pt-0 shrink-0">
+        <!-- Clear Button -->
+        <button
+          pButton
+          type="button"
+          matTooltip="Shortcut: Ctrl + X"
+          icon="pi pi-times"
+          class="bg-red-500 outline-none border-none hover:!bg-red-600"
+          (click)="clear()"
+          aria-label="clear">
+        </button>
+
+        <!-- Select All -->
+        <div class="flex items-center justify-start">
+          <p-checkbox
+            [(ngModel)]="selectAll"
+            matTooltip="Shortcut: Shift + A"
+            [binary]="true"
+            inputId="selectAllCheckbox"
+            styleClass="font-poppins"
+            (ngModelChange)="handelSelectAll(true)">
+          </p-checkbox>
+          <label for="selectAllCheckbox" class="mb-0 ml-2 font-semibold text-sm cursor-pointer">All</label>
+          <p-badge [value]="convertToString(bulkApproveData.length)" styleClass="ml-2"></p-badge>
+        </div>
+
+        <!-- Bulk Approve Button (Desktop) -->
+        <p-button
+          (onClick)="bulkApprove()"
+          matTooltip="Shortcut: Shift + Enter"
+          label="Approve"
+          [disabled]="bulkApproveData.length === 0 || isApiCalled"
+          [loading]="isApiCalled"
+          styleClass="!hidden sm:!inline-flex"
+          ariaLabel="bulk approve">
+        </p-button>
+
+        <!-- Bulk Approve Button (Mobile) -->
+        <p-button
+          (onClick)="bulkApprove()"
+          matTooltip="Shortcut: Shift + Enter"
+          icon="pi pi-check"
+          [disabled]="bulkApproveData.length === 0 || isApiCalled"
+          [loading]="isApiCalled"
+          styleClass="sm:!hidden"
+          ariaLabel="bulk approve">
+        </p-button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PrimeNG Table -->
+  <p-table
+    #dt
+    [value]="data | datefilter:filterDate | lineFilter:selectedLine"
+    responsiveLayout="scroll"
+    [globalFilterFields]="['att_date','Line_Name']" 
+    [resizableColumns]="true"
+    [paginator]="true"
+    [showCurrentPageReport]="true"
+    [rowsPerPageOptions]="paginationRowsPerPage"
+    [rows]="toNumber(paginationRowsPerPage[0])"
+    (onPage)="logPageEvent($event)"
+    [tableStyle]="{'min-width': '50rem'}"
+    tableStyleClass="h-[90svh] lg:h-[74vh] xl:h-[74vh] sm:h-[74vh] shadow-md"
+    [scrollable]="true"
+    scrollHeight="74vh"
+    styleClass="shadow-md rounded-lg mx-2 p-datatable-striped">
+
+    <!-- Table Header (Excluding Actual Hours) -->
+    <ng-template pTemplate="header">
+      <tr class="!sticky !top-0 !z-10 !border-none !border-0">
+        <th class="!shadow !bg-blue-600 !font-poppins !text-left !text-white rounded-s-lg">
+          Sno
+        </th>
+        <th class="!shadow !bg-blue-600 !font-poppins !text-left !text-white" pSortableColumn="genId">
+          Gen ID
+          <p-sortIcon field="genId"></p-sortIcon>
+        </th>
+        <th class="!shadow !bg-blue-600 !font-poppins !text-left !text-white">
+          PayrollArea
+        </th>
+        <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white">
+          Name
+        </th>
+        <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white">
+          Category
+        </th>
+        <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white" pSortableColumn="workedDate">
+          Date
+          <p-sortIcon field="workedDate"></p-sortIcon>
+        </th>
+        <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white">
+          Requested Hour
+        </th>
+        <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white">
+          Type
+        </th>
+        <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white">
+          Reason
+        </th>
+        <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white rounded-e-lg">
+          Action
+        </th>
+      </tr>
+    </ng-template>
+
+    <!-- Table Body -->
+    <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+      <tr class="!font-poppins !border-none !border-0" #rowRef>
+        <td>
+          <div class="flex items-center gap-2">
+            <p-checkbox
+              [(ngModel)]="row.selected"
+              [binary]="true"
+              [disabled]="row.expired === 1"
+              (onChange)="handleSingleSelect($event, row)"
+              [inputId]="'row_' + row.id + '_' + rowIndex">
+            </p-checkbox>
+            <span>{{ rowIndex + 1 }}</span>
+          </div>
+        </td>
+        <td>{{ row.genId }}</td>
+        <td class="text-center">{{ row?.payrollArea || '-' }}</td>
+        <td>{{ row.fullname }}</td>
+        <td>{{ row.apprenticeType }}</td>
+        <td>
+          <div class="flex items-center gap-1.5 whitespace-nowrap">
+            <span>{{ row.workedDate | date:'dd-MM-yyyy' }}</span>
+            <p-badge
+              *ngIf="row?.otType"
+              [value]="row?.otType"
+              [severity]="row._otType === 'R' ? 'warning' : 'info'">
+            </p-badge>
+          </div>
+        </td>
+        <td>{{ row.requestedHours }}</td>
+        <td>{{ row.reservationFlag === 'RFC' ? 'COFF' : 'OT' }}</td>
+        <td class="max-w-[14rem] truncate" [matTooltip]="row.requestReason || ''">
+          {{ row.requestReason || '-' }}
+        </td>
+        <td>
+          <div class="flex items-center gap-2">
+            <button
+              pButton
+              type="button"
+              [disabled]="row.selected"
+              (click)="approve(row)"
+              icon="pi pi-check-circle"
+              aria-label="approve button">
+            </button>
+            <button
+              pButton
+              type="button"
+              icon="pi pi-times"
+              [disabled]="row.selected"
+              (click)="openRejectionModal(row)"
+              class="bg-red-500 outline-none border-none hover:!bg-red-600"
+              aria-label="reject button">
+            </button>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <!-- Empty State -->
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="10" class="text-center py-8 text-gray-500 font-poppins">
+          No {{ activeTabIndex === 0 ? 'OT' : 'COFF' }} requests found.
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</ng-template>
+
+<!-- Loader -->
+<app-time-office-approval-loader *ngIf="loader.isLoding | async"></app-time-office-approval-loader>

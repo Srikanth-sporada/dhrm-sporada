@@ -144,7 +144,6 @@
 
 <!-- Head Count Summary Prime NG table -->
   <p-table 
-  *ngIf="true"
     #dt
     [value]="data | datefilter:filterDate | lineFilter:selectedLine"
     responsiveLayout="scroll"

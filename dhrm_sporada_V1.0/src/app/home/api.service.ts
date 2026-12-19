@@ -1107,6 +1107,10 @@ export class ApiService {
     return this.http.get(this.url + `/api/v1/requests/eh/manager?empId=${data.empId}&flag=${data.flag}`)
   }
 
+  getManagerOtRequests(empId: string | number, plantCode: string | number) {
+    return this.http.get(this.url + `/api/v1/requests/ot/manager?empId=${empId}&plantCode=${plantCode}`);
+  }
+
   getTraineeApprovedOt(aplnSlno: string | number, page?: string | number, limit?: string | number) {
     if (page != null && page !== '' && limit != null && limit !== '') {
       return this.http.get(this.url + `/api/v1/requests/eh/trainee/ot?aplnSlno=${aplnSlno}&page=${page}&limit=${limit}`);
@@ -1141,11 +1145,19 @@ export class ApiService {
     return this.http.post(this.url + `/api/v1/approvals/eh/manager/approve`, {data:data});
   }
   approveTraineeExcessHourRequest(data:any){
-   return this.http.post(this.url + '/api/v1/requests/eh/manager/approve', {data:data})
+   return this.http.post(this.url + '/api/v1/requests/eh/manager/approve', {data:data});
+  }
+  
+  approveTraineeOtRequest(data:any){
+    return this.http.post(this.url + '/api/v1/requests/ot/manager/approve', {data:data});
   }
 
   rejectTraineeEHRequestSingle(data:any){
-   return this.http.post(this.url + '/api/v1/requests/eh/manager/reject', {data:data})
+   return this.http.post(this.url + '/api/v1/requests/eh/manager/reject', {data:data});
+  }
+
+  rejectTraineeOtRequestSingle(data:any){
+   return this.http.post(this.url + '/api/v1/requests/ot/manager/reject', {data:data});
   }
   /**
    * change reserved excess hours
