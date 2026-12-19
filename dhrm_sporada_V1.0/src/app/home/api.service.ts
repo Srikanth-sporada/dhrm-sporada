@@ -958,9 +958,24 @@ export class ApiService {
     return this.http.get(this.url + `/api/v1/approvals/ot/fh?empId=${data.empId}&department=${data.department}&category=${data.category}&plant=${data.plant}`);
   }
 
+  getFhTraineeOt(data: any) {
+    return this.http.get(
+      this.url +
+      `/api/v1/requests/ot/fh?empId=${data.empId}&department=${data.department}&category=${data.category}&plant=${data.plant}`
+    );
+  }
+
   approveFhOt(data: any) {
     // old api /ars/approveOT
     return this.http.post(this.url + `/api/v1/approvals/ot/fh/approve`, data);
+  }
+
+  approveTraineeOtFh(data: any) {
+    return this.http.post(this.url + `/api/v1/requests/ot/fh/approve`, data);
+  }
+
+  rejectTraineeOtFh(data: any) {
+    return this.http.post(this.url + `/api/v1/requests/ot/fh/reject`, data);
   }
 
   getPhOt() {

@@ -1,4 +1,5 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, ViewChild } from "@angular/core";
+import { Table } from "primeng/table";
 import { ApiService } from "src/app/home/api.service";
 import { MatDialog } from "@angular/material/dialog";
 import { CoffDetailsComponent } from "../coff-details/coff-details.component";
@@ -11,6 +12,7 @@ import { environment } from "src/environments/environment.prod";
 import { Utility } from "src/app/utils/utils";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
 import { ConfirmationComponent } from 'src/app/confirmation/confirmation.component';
+import { RejectionReasonComponent } from 'src/app/rejection-reason/rejection-reason.component';
 @Component({
   selector: "app-otapprove",
   templateUrl: "./otapprovefh.component.html",
@@ -24,6 +26,11 @@ export class OtapproveComponent implements OnInit {
   cat: any = "All";
   departmentList: any;
   selectedDept: any = "";
+  typeOptions: any[] = [
+    { label: "Manager", value: "manager" },
+    { label: "Trainee", value: "trainee" },
+  ];
+  selectedType: string = "manager";
   loading: any = false;
   successDataCount:any = 0;
   failedDataCount:any = 0;
@@ -38,6 +45,7 @@ export class OtapproveComponent implements OnInit {
   selectAll: any = false;
   all:any;
   userDetails:any;
+  @ViewChild("dt") dt?: Table;
   constructor(
     private apiService: ApiService, 
     private matdailog: MatDialog, 
@@ -140,10 +148,22 @@ export class OtapproveComponent implements OnInit {
   }
 
   /**
-   * get OT data
+   * get OT data based on selected type (Manager / Trainee)
    * @property {*} data
    */
   getData() {
+    if (this.selectedType === "trainee") {
+      this.getTraineeOtData();
+      return;
+    }
+    this.getManagerOtData();
+  }
+
+  /**
+   * get Manager OT data (existing API call)
+   * @property {*} data
+   */
+  getManagerOtData() {
     const data = {
       empId:this.all.empl_slno,
       department:this.selectedDept,
@@ -172,12 +192,62 @@ export class OtapproveComponent implements OnInit {
     });
   }
 
+  /**
+   * get Trainee OT data
+   * @property {*} data
+   */
+  getTraineeOtData() {
+    const data = {
+      empId: this.all.empl_slno,
+      department: this.selectedDept,
+      category: this.cat == "All" ? "" : this.cat,
+      plant: `${this.all.plant_code}`,
+    };
+    this.data = [];
+    this.overTimeDataCopy = [];
+    this.selectAll = false;
+    this.bulkOtApproveData = [];
+    this.apiService.getFhTraineeOt(data).subscribe({
+      next: (response: any) => {
+        if (response?.status === "success" || response?.status === true) {
+          this.data = (response?.data || [])
+            .map((element: any) => {
+              return { ...element, selected: false };
+            })
+            .filter((element: any) => {
+              return element.approved_hours > 0;
+            });
+          this.overTimeDataCopy = this.data;
+        } else {
+          this.messageService.add({
+            severity: "warn",
+            summary: response?.message || "Failed to load trainee OT data.",
+          });
+        }
+      },
+      error: (error) => {
+        console.error("ERROR:", error);
+        this.messageService.add({
+          severity: "error",
+          summary:
+            error?.error?.message ||
+            error?.message ||
+            "Failed to load trainee OT data.",
+        });
+      },
+    });
+  }
+
   /** 
    * approve OT
    * @var data api request body
    * */
   approve(item: any) {
     this.loading = true;
+    if (this.selectedType === "trainee") {
+      this.approveTraineeOt([item], false);
+      return;
+    }
     /** construct data for API */
     let data = {
       data: [item],
@@ -215,6 +285,10 @@ export class OtapproveComponent implements OnInit {
   approveBulkOtData() {
     this.loading = true
     const filteredData = this.bulkOtApproveData.filter((otData:any) => otData.selected == true)
+    if (this.selectedType === "trainee") {
+      this.approveTraineeOt(filteredData, true);
+      return;
+    }
     let data = {
       data: filteredData,
       sup_id: sessionStorage.getItem("user_name"),
@@ -236,6 +310,120 @@ export class OtapproveComponent implements OnInit {
       console.error('BULK OT APPROVE ERROR:',error);
       this.messageService.add({severity:'error',summary:error.message})
     }
+    });
+  }
+
+  /**
+   * Approve Trainee OT (single or bulk)
+   * Payload and response handling match the existing approve/approveBulkOtData flow.
+   */
+  approveTraineeOt(items: any[], isBulk: boolean) {
+    const data = {
+      data: items,
+      sup_id: sessionStorage.getItem("user_name"),
+    };
+    this.apiService.approveTraineeOtFh(data).subscribe({
+      next: (res: any) => {
+        if (isBulk) {
+          if (res?.status == "success" || res?.status == "completed") {
+            this.findBulkApprovedFailedData(res?.results || []);
+            this.findBulkApprovedSuccessData(res?.results || []);
+            this.openBulkStatusModal(res?.results || []);
+          } else {
+            this.loading = false;
+            this.messageService.add({
+              severity: "error",
+              summary: res?.message || "Oops! error occured.",
+            });
+          }
+          return;
+        }
+
+        if (res?.status == "success" || res?.status == "completed") {
+          const regex = /!/;
+          const severity = regex.test(res.message) ? "warn" : "info";
+          this.getData();
+          this.messageService.add({ severity: severity, summary: res.message });
+          this.loading = false;
+          this.resetFilterValue();
+        } else {
+          this.messageService.add({ severity: "warn", summary: res?.message });
+          this.getData();
+          this.loading = false;
+        }
+      },
+      error: (error) => {
+        this.loading = false;
+        console.error(
+          isBulk
+            ? "BULK TRAINEE OT APPROVE ERROR:"
+            : "SINGLE TRAINEE OT APPROVE ERROR:",
+          error
+        );
+        this.messageService.add({
+          severity: "error",
+          summary: error?.error?.message || error?.message,
+        });
+      },
+    });
+  }
+
+  /**
+   * Open rejection reason modal for Trainee OT and call rejection API
+   */
+  openRejectionModal(rowData: any) {
+    const rejectionModalRef = this.modalService.open(RejectionReasonComponent, {
+      centered: true,
+    });
+
+    rejectionModalRef.closed.subscribe((data: any) => {
+      if (data?.rejectReason) {
+        const payload = {
+          rejectReason: data.rejectReason,
+          requestId: rowData.requestId ?? rowData.id,
+          emp_id: rowData.emp_id ?? rowData.apln_slno ?? rowData.aplnSlno,
+          worked_date: rowData.worked_date,
+        };
+        this.loading = true;
+        this.apiService.rejectTraineeOtFh(payload).subscribe({
+          next: (res: any) => {
+            this.loading = false;
+            if (
+              res?.status == "success" ||
+              res?.status == "completed" ||
+              res?.status === true
+            ) {
+              this.messageService.add({
+                severity: "info",
+                summary: res?.message || "OT request rejected successfully.",
+              });
+              this.getData();
+            } else {
+              this.messageService.add({
+                severity: "warn",
+                summary: res?.message || "Failed to reject OT request.",
+              });
+              this.getData();
+            }
+          },
+          error: (error) => {
+            this.loading = false;
+            console.error("TRAINEE OT REJECT ERROR:", error);
+            this.messageService.add({
+              severity: "error",
+              summary:
+                error?.error?.message ||
+                error?.message ||
+                "Failed to reject OT request.",
+            });
+          },
+        });
+      } else {
+        this.messageService.add({
+          severity: "warn",
+          summary: "Popup closed with no reason",
+        });
+      }
     });
   }
 
@@ -402,7 +590,22 @@ export class OtapproveComponent implements OnInit {
       return { ...element, selected: false };
     });
     this.selectAll = false;
-    /** get fhr ot data on dropdown change event */
+    this.bulkOtApproveData = [];
+    /** get OT data on dropdown change event */
+    this.getData();
+  }
+
+  onTypeChange() {
+    this.data = this.data.map((element: any) => {
+      return { ...element, selected: false };
+    });
+    this.selectAll = false;
+    this.bulkOtApproveData = [];
+    this.userEnteredGenID = null;
+    this.showNoData = false;
+    this.startCount = 0;
+    this.endCount = Number(this.paginationRowsPerPage[0]);
+    this.dt?.reset();
     this.getData();
   }
 
