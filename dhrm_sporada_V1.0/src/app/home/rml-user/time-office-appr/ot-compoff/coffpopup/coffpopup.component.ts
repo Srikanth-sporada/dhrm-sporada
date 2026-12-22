@@ -6,6 +6,7 @@ import {
   MatDialogModule,
 } from "@angular/material/dialog";
 import { ApiService } from "src/app/home/api.service";
+import { AttendanceApiService } from "src/app/home/rml-user/time-office/attendance-api.service";
 import { ToastComponent } from "src/app/new-contractor-mod/toast/toast.component";
 import { MessageService } from "primeng/api";
 import { LoaderserviceService } from "src/app/loaderservice.service";
@@ -25,17 +26,19 @@ export class CoffotpopupComponent implements OnInit {
   plant: any = sessionStorage.getItem("plantcode");
   applyshow: boolean = false;
   agreed: boolean = false;
-
+  managerHeaderText:string  = '';
   constructor(
     private dailogRef: MatDialogRef<CoffotpopupComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
     private apiService: ApiService,
+    private attendanceApiService: AttendanceApiService,
     private dialog: MatDialog,
     private messageService: MessageService,
     public loader:LoaderserviceService,
   ) {}
   ngOnInit() {
      console.log(this.data)
+     this.managerHeaderText = `Apply Comp-Off For: ${this.data.genId}`
     // console.log(this.user)
     // console.log(this.data.apprentice_type ==="OPERATOR" && this.user ==="ars")
 
@@ -159,7 +162,19 @@ export class CoffotpopupComponent implements OnInit {
    * @memberof CoffotpopupComponent
    */
   applyCoffForTrainee(){
+    /** based on component @property {any} data call API */
+    if(this.data.isTraineeModule){
+      this.requestCoffTrainee();
+    }else{
+      this.applyCoffByManager();
+    }
+  }
 
+  /**
+   * API call function for manager COFF application for trainee
+   * @memberof CoffotpopupComponent
+   */
+  applyCoffByManager(){
     const selectedCoffData = this.absentData.filter((data:any) => data.selected == true);
     const apiData = {...this.data, coffData: selectedCoffData[0]};
     console.log('COFF APPLY API DATA', apiData);
@@ -180,6 +195,42 @@ export class CoffotpopupComponent implements OnInit {
       error: (error:any) => {
         console.log('APPLY COFF MANAGER API ERROR:',error);
         this.messageService.add({severity:'error', summary:error.error.message});
+        this.loading = false;
+        this.dailogRef.close();
+      }
+    })
+  }
+
+  /**
+   * API call function for trainee COFF request
+   * @memberof CoffotpopupComponent
+   */
+  requestCoffTrainee(){
+    const selectedCoffData = this.absentData.filter((data:any) => data.selected == true);
+    const apiData = {...this.data, coffData: selectedCoffData[0]};
+    console.log('COFF APPLY API DATA', apiData);
+    this.loading = true;
+    const data = {
+      requestId: this.data.selectedReservedCoffDates[0].requestId,
+      apln_slno: this.data.aplnSlno,
+      worked_date: this.data.selectedReservedCoffDates[0].workedDate,
+      coff_date: selectedCoffData[0].absent_days
+    }
+    this.attendanceApiService.raiseCoffRequest(data).subscribe({
+      next: (response:any) => {
+        if(response.status == 'success' || response.status){
+          this.messageService.add({severity:'info',summary:response.message});
+          this.loading = false;
+          this.dailogRef.close();
+        }else{
+          this.messageService.add({severity:'error',summary:response.message});
+          this.loading = false;
+          this.dailogRef.close();
+        }
+      },
+      error: (error:any) => {
+        console.log('RAISE TRAINEE COFF API ERROR:',error);
+        this.messageService.add({severity:'error', summary:error.error?.message || error.message});
         this.loading = false;
         this.dailogRef.close();
       }

@@ -1,1 +1,149 @@
-<p>trainee-coff works!</p>
+<!-- trainee comp-off request -->
+<div class="!flex !items-center gap-2 py-2 !justify-between !shadow-md !my-4 mx-2 !rounded-md !px-4 !font-poppins border border-gray-400 h-auto flex-col md:flex-row md:!min-h-20">
+  <div class="flex items-start justify-start flex-col">
+    <h1 class="!text-[1.5rem] !font-semibold flex items-center justify-center gap-2 text-blue-600">
+      <mat-icon>more_time</mat-icon>Comp-Off Request<hr/>
+    </h1>
+    <p class="mt-1 text-gray-400">View and Manage Comp-Off Request</p>
+  </div>
+  <!-- user details -->
+  <h1 class="!text-[1.25rem] !font-semibold flex items-center justify-center gap-2 text-blue-600 float-right">
+    {{userDetails}}
+  </h1>
+</div>
+
+<!-- ot comp-off actions -->
+<div class="flex items-center justify-evenly flex-col sm:flex-row sm:gap-8 !shadow-md !my-4 !rounded-md h-full p-3 !font-poppins sm:h-min border border-gray-400 mx-2 oveflow-hidden">
+  <div class="hidden">
+    <span class="font-semibold text-blue-600 text-nowrap text-lg">
+      {{genId || ''}} | {{name || ''}} | {{department || ''}}
+    </span>
+  </div>
+  <!-- other actions -->
+  <div class="flex items-center w-full flex-col sm:flex-row sm:gap-8 sm:justify-start flex-auto">
+    <!-- merge dates -->
+    <div class="flex items-center justify-center">
+      <p-checkbox
+        [hidden]="true"
+        color="primary"
+        [(ngModel)]="isMergeDateSelected"
+        [binary]="true"
+        inputId="ny"
+        id="ny"
+        class="font-poppins">
+      </p-checkbox>
+      <label for="ny" class="mb-0 ml-2 font-semibold text-nowrap" [hidden]="true">Merge Dates</label>
+    </div>
+    <!-- HalfDay / FullDay toggle button -->
+    <p-toggleButton
+      onLabel="HalfDay"
+      (onChange)="halfOrFullDayCheck()"
+      [(ngModel)]="isHalfSelected"
+      [disabled]="isMergeDateSelected"
+      offLabel="FullDay"
+      styleClass="!bg-blue-600 !text-white">
+    </p-toggleButton>
+    <!-- apply btn -->
+    <p-button
+      label="Request"
+      (onClick)="openAbsentDaysDialogModal()"
+      [disabled]="isApplyBtnDisabled() || !this.isMergeDateSelected"
+      ariaLabel="request coff"
+      icon="pi pi-send">
+    </p-button>
+    <!-- back btn -->
+    <p-button
+      [hidden]="true"
+      (onClick)="navBack()"
+      ariaLabel="back"
+      icon="pi pi-arrow-left">
+    </p-button>
+    <!-- total record count -->
+    <p-badge [value]="toString(reservedCoffData.length)" size="large" [hidden]="true"></p-badge>
+  </div>
+</div>
+
+<!-- PRIME NG TABLE WITH PAGINATION -->
+<p-table
+  *ngIf="true"
+  #dt
+  [value]="reservedCoffData"
+  responsiveLayout="scroll"
+  [globalFilterFields]="['coff','gen_id','bal']"
+  [resizableColumns]="true"
+  [paginator]="true"
+  [showCurrentPageReport]="true"
+  [rowsPerPageOptions]="paginationRowsPerPage"
+  [rows]="toNumber(paginationRowsPerPage[0])"
+  [tableStyle]="{'min-width': '50rem'}"
+  tableStyleClass="h-[90svh] lg:h-[85vh] xl:h-[85vh] sm:h-[55vh] shadow-md"
+  [scrollable]="true"
+  scrollHeight="93vh"
+  styleClass="shadow-md rounded-lg mx-3 p-datatable-striped">
+  <!-- table head -->
+  <ng-template pTemplate="header">
+    <tr class="!sticky !top-0 !z-10 !border-none !border-0">
+      <th class="!shadow !my-4 !bg-blue-600 !font-poppins xl:!text-left !text-white rounded-s-lg">
+        Sno
+      </th>
+      <th class="!shadow !my-4 !bg-blue-600 !font-poppins xl:!text-center !text-white">
+        Worked Date
+      </th>
+      <th class="!border-none !border-0 !shadow !my-4 !bg-blue-600 !font-poppins xl:!text-center !text-white">
+        Actual Hours
+      </th>
+      <th class="!border-none !border-0 !shadow !my-4 !bg-blue-600 !font-poppins xl:!text-center !text-white">
+        Requested Hours
+      </th>
+      <th class="!border-none !border-0 !shadow !my-4 !bg-blue-600 !font-poppins xl:!text-left !text-white" pSortableColumn="approved_hours">
+        Valid From
+        <p-sortIcon field="worked_date" class="!text-white"></p-sortIcon>
+      </th>
+      <th class="!border-none !border-0 !shadow !my-4 !bg-blue-600 !font-poppins xl:!text-left !text-white" pSortableColumn="approved_hours">
+        Valid To
+        <p-sortIcon field="worked_date" class="!text-white"></p-sortIcon>
+      </th>
+      <th class="!border-none !border-0 !shadow !my-4 !bg-blue-600 !font-poppins xl:!text-center !text-white">
+        Payroll End
+      </th>
+      <th class="!border-none !border-0 !shadow !my-4 !bg-blue-600 !font-poppins xl:!text-center !text-white rounded-e-lg">
+        Action
+      </th>
+    </tr>
+  </ng-template>
+  <!-- table body -->
+  <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+    <tr class="!font-poppins !border-none !border-0" #rowRef>
+      <td class="!px-2 !py-2 !rounded-s-md text-center">
+        <p-checkbox
+          [(ngModel)]="row.selected"
+          [binary]="true"
+          [hidden]="true"
+          [disabled]="!isMergeDateSelected || row.isDisabled"
+          (onChange)="singleRowSelect($event, row)"
+          [inputId]="row.id"></p-checkbox>
+        {{ rowIndex + 1 }}
+      </td>
+      <td class="!px-2 !py-2 !rounded-s-md text-center text-blue-600 font-semibold">
+        {{ row.workedDate }}
+        <p-badge [value]="row.ot_type" [severity]="row.ot_type == 'W' ? 'info' : 'warning'"></p-badge>
+        <p-badge [value]="'BAL'" [severity]="'success'" *ngIf="row.is_sys_inserted" class="ml-1"></p-badge>
+      </td>
+      <td class="!px-2 !py-2 !rounded-s-md text-center">{{ row.hours }}</td>
+      <td class="!px-2 !py-2 !rounded-s-md text-center">{{ row.requested_hours }}</td>
+      <td class="!px-2 !py-2 !rounded-s-md">{{ row.validFrom }}</td>
+      <td class="!px-2 !py-2 !rounded-s-md">{{ row.validTo }}</td>
+      <td class="!px-2 !py-2 !rounded-s-md text-center">{{ row.payrollEndDate }}</td>
+      <td class="!px-2 !py-2 !rounded-s-md text-center">
+        <p-button
+          ariaLabel="approve-coff"
+          icon="pi pi-send"
+          (onClick)="singleCoffApply(row)"
+          [disabled]="isMergeDateSelected || row.hours != this.requiredHours">
+        </p-button>
+      </td>
+    </tr>
+  </ng-template>
+</p-table>
+
+<app-time-office-loader *ngIf="loader.isLoding | async"></app-time-office-loader>

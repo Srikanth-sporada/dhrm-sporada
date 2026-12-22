@@ -24,4 +24,16 @@ export class AttendanceApiService {
     return this.http.post( this.baseUrl + '/api/v1/requests/eh/trainee/reserve',{data:data});
   }
 
+  getTraineeCoff(aplnSlno: string | number, page?: string | number | null, limit?: string | number | null) {
+    if (page != null && page !== '' && limit != null && limit !== '') {
+      return this.http.get(this.baseUrl + `/api/v1/requests/eh/trainee/coff?aplnSlno=${aplnSlno}&page=${page}&limit=${limit}`);
+    } else {
+      return this.http.get(this.baseUrl + `/api/v1/requests/eh/trainee/coff?aplnSlno=${aplnSlno}`);
+    }
+  }
+
+  raiseCoffRequest(data: any) {
+    return this.http.post(this.baseUrl + '/api/v1/requests/eh/trainee/coff', { data: data });
+  }
+
 }

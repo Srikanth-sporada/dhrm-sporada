@@ -213,7 +213,7 @@
           Requested Hour
         </th>
         <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white">
-          Type
+          Coff Date
         </th>
         <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white">
           Reason
@@ -254,7 +254,7 @@
           </div>
         </td>
         <td>{{ row.requestedHours }}</td>
-        <td>{{ row.reservationFlag === 'RFC' ? 'COFF' : 'OT' }}</td>
+        <td>{{ row.coff_date }}</td>
         <td class="max-w-[14rem] truncate" [matTooltip]="row.requestReason || ''">
           {{ row.requestReason || '-' }}
         </td>

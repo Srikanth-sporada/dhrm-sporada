@@ -185,9 +185,7 @@ export class ManagerOtCoffRequestsComponent implements OnInit {
     if (this.selectedType == 'RFO') {
       this.getTraineeOTRequests(); 
     } else {
-      this.data = [];
-      this.excessHourData = [];
-      this.cd.detectChanges();
+      this.getTraineeCOFFRequests();
     }
   }
 /**
@@ -211,6 +209,29 @@ getTraineeOTRequests(){
           });
         },
       });
+  }
+
+  /**
+   * GET trainee raised COFF requests
+   * @memberof ManagerOtCoffRequestsComponent
+   */
+  getTraineeCOFFRequests() {
+    this.apiService.getManagerCoffRequests(this.all.empl_slno, this.all.plant_code).subscribe({
+      next: (response: any) => {
+        const mappedDataArr = (response.data || []).map((element: any) => this.mapRequestRow(element));
+        this.data = this.cleanCircularReferences(mappedDataArr);
+        this.excessHourData = this.data;
+        this.cd.detectChanges();
+      },
+      error: (error: any) => {
+        this.data = [];
+        this.excessHourData = [];
+        this.messageService.add({
+          severity: "error",
+          summary: error?.error?.message || "Failed to fetch COFF requests",
+        });
+      },
+    });
   }
   /**
    * Normalize API response fields to match table headers and filter pipes

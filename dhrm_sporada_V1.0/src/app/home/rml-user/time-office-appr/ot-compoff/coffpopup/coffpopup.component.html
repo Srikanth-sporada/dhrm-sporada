@@ -5,7 +5,7 @@
         <div  class="px-2 py-2 rounded-md bg-[var(--bg-transparent)] flex items-center justify-center">
            <mat-icon class="h-0 w-0 text-2xl opacity-100">more_time</mat-icon>
         </div>
-         <h4 class="text-2xl text-white">Apply Comp-Off For: {{this.data.genId}}</h4>
+         <h4 class="text-2xl text-white">{{data.isTraineeModule ? 'Request Compensatory Off' : managerHeaderText}}</h4>
       </div>
    </div>
   <div class="flex lg:items-center justify-evenly flex-col lg:flex-row lg:py-4 px-2 shadow-md rounded-md border border-gray-400 mt-2 mx-2" *ngIf="false">
@@ -37,8 +37,8 @@
        [disabled]="!isApproveDisabled() || loading" 
        [hidden]="applyshow" 
        pButton
-       label="Approve"
-       icon="pi pi-check-square">
+       [label]="data.isTraineeModule ? 'Request' : 'Approve'"
+       [icon]="data.isTraineeModule ? 'pi pi-send' : 'pi pi-check-square'">
       </button>
 
       <mat-checkbox [(ngModel)]="agreed" [disabled]="loading" [hidden]="!applyshow" style="font-size: 17px;font-weight: 700;font-family: var(--poppins);" class="text-blue-600 text-wrap">

@@ -1126,6 +1126,10 @@ export class ApiService {
     return this.http.get(this.url + `/api/v1/requests/ot/manager?empId=${empId}&plantCode=${plantCode}`);
   }
 
+  getManagerCoffRequests(empId: string | number, plantCode: string | number) {
+    return this.http.get(this.url + `/api/v1/requests/coff/manager?empId=${empId}&plantCode=${plantCode}`);
+  }
+
   getTraineeApprovedOt(aplnSlno: string | number, page?: string | number, limit?: string | number) {
     if (page != null && page !== '' && limit != null && limit !== '') {
       return this.http.get(this.url + `/api/v1/requests/eh/trainee/ot?aplnSlno=${aplnSlno}&page=${page}&limit=${limit}`);
