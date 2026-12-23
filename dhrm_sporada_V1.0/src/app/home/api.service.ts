@@ -1184,8 +1184,8 @@ export class ApiService {
    * @return {*} 
    * @memberof ApiService
    */
-  changeReservedHours(data:any,changedBy:any):any{
-    return this.http.post(this.url + '/api/v1/approvals/eh/reserved/change', {data:data, changedBy});
+  changeReservedHours(data:any,changedBy:any, isTrainee:any):any{
+    return this.http.post(this.url + '/api/v1/approvals/eh/reserved/change', {data:data, changedBy, isTrainee});
   }
 
   getApprovedExcessHours(data:any) {

@@ -197,7 +197,7 @@ export class ChangeReservedEhComponent implements OnInit {
     console.log("SINGLE CHANGE  DATA:", data);
     const changedBy:any = this.userName
     /** EH approval API */
-    this.apiService.changeReservedHours([data], changedBy).subscribe({
+    this.apiService.changeReservedHours([data], changedBy, this.isManager).subscribe({
       next: (response: any) => {
         if (response?.status == "completed") {
           this.findBulkApprovedFailedData(response?.results || []);
@@ -355,7 +355,7 @@ export class ChangeReservedEhComponent implements OnInit {
     console.log('BULK SELECTED CHANGE DATA:', selectedChangeData);
     const changedBy:string = this.userName;
     /** bulk approve API call */
-    this.apiService.changeReservedHours(selectedChangeData, changedBy).subscribe({
+    this.apiService.changeReservedHours(selectedChangeData, changedBy, this.isManager).subscribe({
       next: (response: any) => {
         if (response?.status == "completed") {
           this.findBulkApprovedFailedData(response?.results || []);

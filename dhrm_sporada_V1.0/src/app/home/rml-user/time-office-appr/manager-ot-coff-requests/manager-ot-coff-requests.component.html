@@ -212,7 +212,10 @@
         <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white">
           Requested Hour
         </th>
-        <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white">
+         <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white" *ngIf="activeTabIndex == 0">
+          Type
+        </th>
+        <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white" *ngIf="activeTabIndex == 1">
           Coff Date
         </th>
         <th class="!border-none !border-0 !shadow !bg-blue-600 !font-poppins !text-left !text-white">
@@ -253,8 +256,9 @@
             </p-badge>
           </div>
         </td>
-        <td>{{ row.requestedHours }}</td>
-        <td>{{ row.coff_date }}</td>
+        <td class="text-center">{{ row.requestedHours }}</td>
+        <td *ngIf="activeTabIndex == 0" class="text-center">{{ row.reservationFlag === 'RFC' ? 'COFF' : 'OT' }}</td>
+        <td *ngIf="activeTabIndex == 1" class="text-center">{{ row.coff_date || '-' }}</td>
         <td class="max-w-[14rem] truncate" [matTooltip]="row.requestReason || ''">
           {{ row.requestReason || '-' }}
         </td>
