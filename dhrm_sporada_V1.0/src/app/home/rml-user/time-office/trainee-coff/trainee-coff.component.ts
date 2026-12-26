@@ -179,6 +179,7 @@ export class TraineeCoffComponent implements OnInit {
       isInsertNewRow: isNewRowInsert,
       appliedBy: this.genId,
       isTraineeModule:true,
+      isHalfDayCoff:this.isHalfSelected,
       newRowInsertData: isNewRowInsert ? newRowData : null
     };
 
@@ -262,6 +263,7 @@ export class TraineeCoffComponent implements OnInit {
     this.selectedRowData = [];
     selectedRow.selected = true;
     this.sumOfSelectedDatesHour = 0;
+    console.log('half day', this.isHalfSelected)
     this.selectedRowData = this.reservedCoffData.filter((coffData: any) => coffData.selected === true);
     this.sumOfSelectedDatesHour = selectedRow.hours;
     this.openAbsentDaysDialogModal();

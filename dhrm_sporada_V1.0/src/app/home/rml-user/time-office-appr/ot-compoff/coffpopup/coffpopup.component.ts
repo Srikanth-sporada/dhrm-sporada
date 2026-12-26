@@ -214,8 +214,10 @@ export class CoffotpopupComponent implements OnInit {
       requestId: this.data.selectedReservedCoffDates[0].requestId,
       apln_slno: this.data.aplnSlno,
       worked_date: this.data.selectedReservedCoffDates[0].workedDate,
-      coff_date: selectedCoffData[0].absent_days
+      coff_date: selectedCoffData[0].absent_days,
+      isHalfDayCoff:this.data.isHalfDayCoff
     }
+    console.log(data)
     this.attendanceApiService.raiseCoffRequest(data).subscribe({
       next: (response:any) => {
         if(response.status == 'success' || response.status){

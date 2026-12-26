@@ -139,7 +139,7 @@
           ariaLabel="approve-coff"
           icon="pi pi-send"
           (onClick)="singleCoffApply(row)"
-          [disabled]="isMergeDateSelected || row.hours != this.requiredHours">
+          [disabled]="isMergeDateSelected || row.requested_hours != this.requiredHours">
         </p-button>
       </td>
     </tr>

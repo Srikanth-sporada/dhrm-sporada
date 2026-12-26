@@ -63,7 +63,11 @@ const routes: Routes = [
   {
     path:'trainee-coff',
     component:TraineeCoffComponent
-  }
+  },
+  {
+    path:'status',
+    component:TraineeCoffComponent
+  },
 ];
 
 @NgModule({

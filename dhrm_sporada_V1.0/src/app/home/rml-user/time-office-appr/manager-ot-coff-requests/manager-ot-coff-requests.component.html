@@ -235,7 +235,6 @@
             <p-checkbox
               [(ngModel)]="row.selected"
               [binary]="true"
-              [disabled]="row.expired === 1"
               (onChange)="handleSingleSelect($event, row)"
               [inputId]="'row_' + row.id + '_' + rowIndex">
             </p-checkbox>
@@ -258,7 +257,15 @@
         </td>
         <td class="text-center">{{ row.requestedHours }}</td>
         <td *ngIf="activeTabIndex == 0" class="text-center">{{ row.reservationFlag === 'RFC' ? 'COFF' : 'OT' }}</td>
-        <td *ngIf="activeTabIndex == 1" class="text-center">{{ row.coff_date || '-' }}</td>
+        <td *ngIf="activeTabIndex == 1" class="text-center">
+          <div class="flex items-center gap-1.5 whitespace-nowrap">
+            <span>{{ row.coffDate }}</span>
+            <p-badge
+              [value]="row.is_half_day_coff ? 'HALF' : 'FULL'"
+              [severity]="row.is_half_day_coff ? 'warning' : 'info'">
+            </p-badge>
+          </div>
+        </td>
         <td class="max-w-[14rem] truncate" [matTooltip]="row.requestReason || ''">
           {{ row.requestReason || '-' }}
         </td>

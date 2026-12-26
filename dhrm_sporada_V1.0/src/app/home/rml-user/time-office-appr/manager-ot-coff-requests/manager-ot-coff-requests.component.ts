@@ -267,14 +267,39 @@ getTraineeOTRequests(){
     };
   }
 
+  private buildPayroladForCOff(item: any) {
+    return {
+      id: item.id,
+      requestId:item.requestId,
+      aplnSlno:item.aplnSlno,
+      workedDate:item.workedDate,
+      coffDate:item.coffDate,
+    };
+  }
   /**
    * Single row approval
    */
   approve(item: any): void {
     this.loading = true;
     this.isApiCalled = true;
+    if(this.activeTabIndex = 0){
+      this.approveTraineeSingleOtRequests(item);
+    }else if(this.activeTabIndex = 1){
+      this.approveTraineeSingleCoffRequests(item);
+    }else{
+      console.log('no api found for this tab.')
+      return
+    }
+  }
+  
+  /**
+   * single trainee request approve for Overtime requests
+   * @param {*} item
+   * @memberof ManagerOtCoffRequestsComponent
+   */
+  approveTraineeSingleOtRequests(item:any){
     const data = this.buildApprovePayload(item);
-    console.log('SINGLE DATA:', data)
+    console.log('SINGLE OT DATA:', data)
     this.apiService.approveTraineeOtRequest([data]).subscribe({
       next: (response: any) => {
         if (response?.status === "completed") {
@@ -301,11 +326,65 @@ getTraineeOTRequests(){
     });
   }
 
+   /**
+   * single trainee request approve for COFF requests
+   * @param {*} item
+   * @memberof ManagerOtCoffRequestsComponent
+   */
+  approveTraineeSingleCoffRequests(item:any){
+    console.log('RAW DATA:', item)
+    const data = this.buildPayroladForCOff(item);
+    console.log('SINGLE COFF DATA:', data);
+    /** approve API call */
+     this.apiService.approveTraineeCoffRequest([data]).subscribe({
+      next: (response: any) => {
+        if (response?.status === "completed") {
+          this.openBulkStatusModal(response);
+          this.loading = false;
+          this.isApiCalled = false;
+        } else {
+          this.isApiCalled = false;
+          this.loading = false;
+          this.messageService.add({
+            severity: "error",
+            summary: "Oops! Something went wrong.",
+          });
+        }
+      },
+      error: (error: any) => {
+        this.messageService.add({
+          severity: "error",
+          summary: error?.error?.message || "Approval failed",
+        });
+        this.loading = false;
+        this.isApiCalled = false;
+      },
+    });
+  }
   /**
    * Bulk approve selected rows (bulk reject is intentionally not supported)
+   * based on selected tab it will call respective API, approval and rejection this component work like that
    */
   bulkApprove(): void {
     this.isApiCalled = true;
+    if(this.activeTabIndex == 0){
+      this.approveOtRequestsBulk();
+    }else if(this.activeTabIndex == 1){
+       this.approveCoffRequestsBulk();
+    }else{
+      console.log('no api configured for active index');
+      return;
+    }
+    
+  }
+  
+  /**
+   * bulk approve trainee OT requests
+   * @return {*} 
+   * 
+   * @memberof ManagerOtCoffRequestsComponent
+   */
+  approveOtRequestsBulk():any{
     const mappedData = this.bulkApproveData.filter((bulkData: any) => bulkData.selected).map((bulkData: any) => this.buildApprovePayload(bulkData));
 
     if (mappedData.length === 0) {
@@ -321,12 +400,14 @@ getTraineeOTRequests(){
       next: (response: any) => {
         if (response.status === "completed") {
           this.openBulkStatusModal(response);
+          this.bulkApproveData = [];
         } else {
           this.isApiCalled = false;
           this.messageService.add({
             severity: "error",
             summary: response?.message || "Oops! Something went wrong.",
           });
+          this.bulkApproveData = [];
         }
       },
       error: (error: any) => {
@@ -335,12 +416,57 @@ getTraineeOTRequests(){
           severity: "error",
           summary: error?.error?.message || "Bulk approval failed",
         });
+        this.bulkApproveData = [];
       },
     });
   }
 
+   /**
+   * bulk approve trainee COFF requests
+   * @return {*} 
+   * @memberof ManagerOtCoffRequestsComponent
+   */
+  approveCoffRequestsBulk():any{
+    const mappedData = this.bulkApproveData.filter((bulkData: any) => bulkData.selected).map((bulkData: any) => this.buildPayroladForCOff(bulkData));
+
+    if (mappedData.length === 0) {
+      this.isApiCalled = false;
+      this.messageService.add({
+        severity: "warn",
+        summary: "Nothing selected for approval",
+      });
+      return;
+    }
+    console.log('BULK DATA:', mappedData);
+
+     this.apiService.approveTraineeCoffRequest(mappedData).subscribe({
+      next: (response: any) => {
+        if (response.status === "completed") {
+          this.openBulkStatusModal(response);
+          this.bulkApproveData = [];
+        } else {
+          this.isApiCalled = false;
+          this.messageService.add({
+            severity: "error",
+            summary: response?.message || "Oops! Something went wrong.",
+          });
+          this.bulkApproveData = [];
+        }
+      },
+      error: (error: any) => {
+        this.isApiCalled = false;
+        this.messageService.add({
+          severity: "error",
+          summary: error?.error?.message || "Bulk approval failed",
+        });
+        this.bulkApproveData = [];
+      },
+    });
+  }
   /**
    * Single row rejection via modal
+   * @property {any} rejectTraineeOtRequest
+   * @property {any} rejectTraineeCoffRequests
    */
   openRejectionModal(rowData: any): void {
     this.rejectData = [];
@@ -352,7 +478,7 @@ getTraineeOTRequests(){
       if (data?.rejectReason) {
         this.rejectData = [
           {
-            id: rowData.id,
+            id: this.activeTabIndex == 0 ? rowData.id : rowData.requestId,
             emp_id: rowData.aplnSlno,
             date: rowData.workedDate,
             flag: rowData.reservationFlag,
@@ -360,7 +486,28 @@ getTraineeOTRequests(){
           },
         ];
        console.log('REJ DATA:', this.rejectData)
-        this.apiService.rejectTraineeOtRequestSingle(this.rejectData).subscribe({
+       if(this.activeTabIndex == 0){
+        this.rejectTraineeOtRequest()
+       }else if(this.activeTabIndex == 1){
+        this.rejectTraineeCoffRequests();
+       }else{
+        console.log(' api not configured for selected tab')
+       }
+      } else {
+        this.messageService.add({
+          severity: "warn",
+          summary: "Popup closed with no reason",
+        });
+      }
+    });
+  }
+
+  /**
+   * manager trainee OT request reject API
+   * @memberof ManagerOtCoffRequestsComponent
+   */
+  rejectTraineeOtRequest(){
+    this.apiService.rejectTraineeOtRequestSingle(this.rejectData).subscribe({
           next: (response: any) => {
             if (response.status === "completed") {
               this.openBulkStatusModal(response);
@@ -377,13 +524,31 @@ getTraineeOTRequests(){
               summary: error.error?.message || "Oops! something went wrong",
             });
           },
-        });
-      } else {
-        this.messageService.add({
-          severity: "warn",
-          summary: "Popup closed with no reason",
-        });
-      }
+    });
+  }
+
+  /**
+   * manager trainee coff requests reject API
+   * @memberof ManagerOtCoffRequestsComponent
+   */
+  rejectTraineeCoffRequests(){
+    this.apiService.rejectTraineeCoffRequestSingle(this.rejectData).subscribe({
+          next: (response: any) => {
+            if (response.status === "completed") {
+              this.openBulkStatusModal(response);
+            } else {
+              this.messageService.add({
+                severity: "error",
+                summary: "Oops! something went wrong",
+              });
+            }
+          },
+          error: (error: any) => {
+            this.messageService.add({
+              severity: "error",
+              summary: error.error?.message || "Oops! something went wrong",
+            });
+          },
     });
   }
 

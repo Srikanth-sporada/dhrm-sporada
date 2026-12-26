@@ -1171,8 +1171,16 @@ export class ApiService {
     return this.http.post(this.url + '/api/v1/requests/ot/manager/approve', {data:data});
   }
 
+  approveTraineeCoffRequest(data:any){
+    return this.http.post(this.url + `/api/v1/requests/coff/manager/approve`, {data:data});
+  }
+
   rejectTraineeEHRequestSingle(data:any){
    return this.http.post(this.url + '/api/v1/requests/eh/manager/reject', {data:data});
+  }
+
+  rejectTraineeCoffRequestSingle(data:any){
+    return this.http.post(this.url + `/api/v1/requests/coff/manager/reject`, {data:data});
   }
 
   rejectTraineeOtRequestSingle(data:any){

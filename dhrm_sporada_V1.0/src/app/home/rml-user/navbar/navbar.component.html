@@ -715,6 +715,7 @@
               <!-- trainee -->
               <a
                 mat-list-item
+                [hidden]="this.showEhModulesForTrainee"
                 routerLink="/rhrm/time_office/trainee-ot"
                 routerLinkActive="!text-blue-600 !font-semibold bg-gray-100 mt-2 border-l-4 border-blue-600"
                 class="rounded-sm"
@@ -725,6 +726,7 @@
               <!-- trainee -->
               <a
                 mat-list-item
+                [hidden]="this.showEhModulesForTrainee"
                 routerLink="/rhrm/time_office/trainee-coff"
                 routerLinkActive="!text-blue-600 !font-semibold bg-gray-100 mt-2 border-l-4 border-blue-600"
                 class="rounded-sm"
@@ -732,6 +734,14 @@
                 <mat-icon class="icon-pad">schedule</mat-icon
                 >Request COFF</a
               >
+               <a
+                mat-list-item
+                [hidden]="this.showEhModulesForTrainee"
+                routerLink="/rhrm/time_office/status"
+                routerLinkActive="!text-blue-600 !font-semibold bg-gray-100 mt-2 border-l-4 border-blue-600"
+                class="rounded-sm"
+              >
+                <i class="pi pi-send mr-3" style="font-size: 1.5rem"></i>Requests Status</a>
               <a
                 *ngIf="this.isOperator"
                 mat-list-item
